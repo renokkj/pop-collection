@@ -2,7 +2,7 @@
 
 API do [Pop Collection](../README.md) em **Java 21 + Spring Boot**. Ela vai assumir, aos poucos, as regras do app que hoje ficam no `app.js` (financeiro, grupos, quem vê o quê), usando o mesmo banco PostgreSQL do Supabase.
 
-> Etapa 4 de 7: o site já usa a API para o Financeiro e para cadastrar, editar e apagar cards, grupos e pastas. Login e fotos continuam direto no Supabase.
+> Etapa 5 de 7: o site já usa a API para o Financeiro, para cadastrar, editar e apagar cards, grupos e pastas, e para as fotos. Login e perfis continuam direto no Supabase.
 
 ## Stack
 
@@ -69,6 +69,7 @@ A publicação no Render (plano gratuito) está descrita no [`render.yaml`](../r
 | `DB_PASSWORD` | Senha escolhida no `api-usuario-pop_api.sql` | obrigatório |
 | `SUPABASE_URL` | Endereço do projeto Supabase (público) | o do app |
 | `SUPABASE_JWT_SECRET` | Só para projetos com a chave antiga "JWT Secret" | vazio |
+| `SUPABASE_SECRET_KEY` | Chave secreta do projeto (`sb_secret_...`), para a API cuidar das fotos no Storage. Sem ela, as rotas de fotos respondem 503 | vazio |
 | `POP_CORS_ALLOWED_ORIGINS` | Sites que podem chamar a API, separados por vírgula | GitHub Pages do app e `localhost:5500` |
 
 Senhas e chaves nunca entram no repositório: ficam em variáveis de ambiente.
@@ -86,6 +87,7 @@ src/main/java/com/popcollection/api/
 ├── group/     /api/grupos: grupos de compra e quais cards estão em cada um
 ├── folder/    /api/pastas: pastas do Binder e da Wishlist
 ├── colecao/   GET /api/colecao: tudo o que o site precisa para abrir
+├── foto/      /api/fotos: envio assinado, links para ver e limpeza do Storage
 ├── finance/   GET /api/financeiro/resumo
 ├── stats/     total das coleções apagadas antes
 ├── profile/   tabela profiles (JPA)
@@ -96,6 +98,7 @@ src/main/java/com/popcollection/api/
 ## Login e banco
 
 - **Login:** o site continua entrando pelo Supabase Auth. Em cada chamada, manda `Authorization: Bearer <token>`. A API confere a assinatura com as chaves públicas do Supabase, o emissor, a validade e se é login de uma pessoa (`aud = authenticated`). A chave `anon` do site é recusada.
-- **Banco:** a API entra como `pop_api`, que só lê e grava as tabelas do app. Contas (`auth`) e fotos (`storage`) ficam de fora. O dono dos dados vem sempre do token, nunca do que o site envia.
+- **Banco:** a API entra como `pop_api`, que só lê e grava as tabelas do app. Contas (`auth`) e as tabelas internas do Storage ficam de fora. O dono dos dados vem sempre do token, nunca do que o site envia.
 - **Campos:** cards, grupos e pastas usam os mesmos nomes de campo da tabela (`name`, `price`, `group_id`...). Só os campos da lista de cada tipo são aceitos (`user_id` e `id`, por exemplo, são recusados), com as mesmas regras do banco: tamanho dos textos, valores em reais, card de Binder e Wishlist sem valores, foto só na pasta da própria pessoa, grupo e pasta só da própria pessoa.
+- **Fotos:** o bucket `photocards` continua privado e só a API tem a chave secreta. Para enviar, o site pede um lugar em `POST /api/fotos/envio` (a API escolhe o caminho dentro da pasta da pessoa) e manda o arquivo direto ao Storage com o token recebido, sem passar o arquivo pela API. Para mostrar, pede `POST /api/fotos/links`, que só devolve links das fotos que a pessoa pode ver: as dela, fotos de perfil e as do Binder ou da Wishlist de quem deixou aquela parte do perfil em "Todos" (as mesmas regras do `photo_visible` do `schema.sql`). Quando um card é apagado ou uma foto ou capa é trocada, a API apaga do Storage a foto antiga depois que o banco confirma, se ela não for usada em mais nenhum lugar.
 - **API acordada:** o plano gratuito do Render dorme depois de 15 minutos sem uso. O workflow `.github/workflows/manter-api-acordada.yml` chama `/api/status` a cada 10 minutos.

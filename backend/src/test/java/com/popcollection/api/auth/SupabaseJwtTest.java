@@ -31,7 +31,7 @@ import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 /** Quais tokens a API aceita: só login de verdade do nosso projeto Supabase. */
 class SupabaseJwtTest {
 
-    static final SupabaseProperties PROJETO = new SupabaseProperties("https://abcd.supabase.co", "");
+    static final SupabaseProperties PROJETO = new SupabaseProperties("https://abcd.supabase.co", "", null);
     static final String USUARIA = "11111111-1111-1111-1111-111111111111";
 
     static KeyPair chaves;
@@ -49,7 +49,7 @@ class SupabaseJwtTest {
 
     @Test
     void enderecosDoProjeto() {
-        assertThat(new SupabaseProperties("https://abcd.supabase.co/", null).issuer())
+        assertThat(new SupabaseProperties("https://abcd.supabase.co/", null, null).issuer())
                 .isEqualTo("https://abcd.supabase.co/auth/v1");
         assertThat(PROJETO.jwkSetUri()).isEqualTo("https://abcd.supabase.co/auth/v1/.well-known/jwks.json");
         assertThat(PROJETO.usaSegredoAntigo()).isFalse();
@@ -97,7 +97,7 @@ class SupabaseJwtTest {
     @Test
     void projetoComSegredoAntigoUsaHs256() throws Exception {
         String segredo = "segredo-de-teste-com-mais-de-32-caracteres";
-        JwtDecoder hs = SupabaseJwt.decoder(new SupabaseProperties("https://abcd.supabase.co", segredo));
+        JwtDecoder hs = SupabaseJwt.decoder(new SupabaseProperties("https://abcd.supabase.co", segredo, null));
 
         String bom = assinar(new MACSigner(segredo), JWSAlgorithm.HS256, login().build());
         assertThat(hs.decode(bom).getSubject()).isEqualTo(USUARIA);

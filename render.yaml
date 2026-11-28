@@ -23,3 +23,6 @@ services:
         sync: false
       - key: SUPABASE_URL
         value: https://giimoieqyosmklpdhhfn.supabase.co
+      # chave secreta do Supabase (sb_secret_...), para a API cuidar das fotos no Storage
+      - key: SUPABASE_SECRET_KEY
+        sync: false

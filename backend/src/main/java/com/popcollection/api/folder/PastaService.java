@@ -4,8 +4,10 @@ import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,6 +15,7 @@ import com.popcollection.api.auth.UsuarioLogado;
 import com.popcollection.api.common.DadosInvalidos;
 import com.popcollection.api.common.Leitura;
 import com.popcollection.api.common.NaoEncontrado;
+import com.popcollection.api.foto.FotosSoltas;
 
 /** Pastas do Binder e da Wishlist da pessoa logada. */
 @Service
@@ -20,10 +23,12 @@ public class PastaService {
 
     private final FolderRepository pastas;
     private final Clock clock;
+    private final ApplicationEventPublisher eventos;
 
-    public PastaService(FolderRepository pastas, Clock clock) {
+    public PastaService(FolderRepository pastas, Clock clock, ApplicationEventPublisher eventos) {
         this.pastas = pastas;
         this.clock = clock;
+        this.eventos = eventos;
     }
 
     @Transactional(readOnly = true)
@@ -53,14 +58,26 @@ public class PastaService {
     @Transactional
     public PastaResposta alterar(UsuarioLogado u, UUID id, Map<String, Object> alteracao) {
         Folder f = minha(u, id);
+        String capaAntes = f.getCoverPath();
         PastaCampos.CAMPOS.aplicar(f, alteracao);
-        return PastaResposta.de(pastas.saveAndFlush(f));
+        PastaResposta resposta = PastaResposta.de(pastas.saveAndFlush(f));
+        soltarSeTrocou(u, capaAntes, f.getCoverPath());
+        return resposta;
     }
 
     /** Apaga a pasta; os cards dela continuam, só ficam sem pasta (o banco cuida disso). */
     @Transactional
     public void apagar(UsuarioLogado u, UUID id) {
-        pastas.delete(minha(u, id));
+        Folder f = minha(u, id);
+        pastas.delete(f);
+        soltarSeTrocou(u, f.getCoverPath(), null);
+    }
+
+    /** A capa antiga saiu da pasta: depois de salvar, a API apaga do Storage se ninguém mais usa. */
+    private void soltarSeTrocou(UsuarioLogado u, String antes, String depois) {
+        if (antes != null && !antes.equals(depois)) {
+            eventos.publishEvent(new FotosSoltas(u.id(), Set.of(antes)));
+        }
     }
 
     private Folder minha(UsuarioLogado u, UUID id) {

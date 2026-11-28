@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,6 +19,7 @@ import com.popcollection.api.auth.UsuarioLogado;
 import com.popcollection.api.common.DadosInvalidos;
 import com.popcollection.api.common.NaoEncontrado;
 import com.popcollection.api.folder.FolderRepository;
+import com.popcollection.api.foto.FotosSoltas;
 import com.popcollection.api.group.CardGroupRepository;
 
 /** Cadastro, edição e exclusão de cards, sempre só da pessoa logada. */
@@ -31,12 +33,15 @@ public class CardService {
     private final CardGroupRepository grupos;
     private final FolderRepository pastas;
     private final Clock clock;
+    private final ApplicationEventPublisher eventos;
 
-    public CardService(CardRepository cards, CardGroupRepository grupos, FolderRepository pastas, Clock clock) {
+    public CardService(CardRepository cards, CardGroupRepository grupos, FolderRepository pastas, Clock clock,
+            ApplicationEventPublisher eventos) {
         this.cards = cards;
         this.grupos = grupos;
         this.pastas = pastas;
         this.clock = clock;
+        this.eventos = eventos;
     }
 
     @Transactional(readOnly = true)
@@ -68,26 +73,46 @@ public class CardService {
     @Transactional
     public CardResposta alterar(UsuarioLogado u, UUID id, Map<String, Object> alteracao) {
         Card c = cards.findByIdAndUserId(id, u.id()).orElseThrow(() -> new NaoEncontrado("Card não encontrado."));
+        String fotoAntes = c.getImagePath();
         CardCampos.CAMPOS.aplicar(c, alteracao);
         validar(c);
-        return CardResposta.de(cards.saveAndFlush(c));
+        CardResposta resposta = CardResposta.de(cards.saveAndFlush(c));
+        soltarSeTrocou(u, fotoAntes, c.getImagePath());
+        return resposta;
     }
 
     /** A mesma alteração em vários cards (ex.: "Todos chegaram"): ou muda em todos, ou em nenhum. */
     @Transactional
     public List<CardResposta> alterarVarios(UsuarioLogado u, List<UUID> ids, Map<String, Object> alteracao) {
         List<Card> lista = meus(u.id(), ids);
+        Set<String> soltas = new LinkedHashSet<>();
         for (Card c : lista) {
+            String fotoAntes = c.getImagePath();
             CardCampos.CAMPOS.aplicar(c, alteracao);
             validar(c);
+            if (fotoAntes != null && !fotoAntes.equals(c.getImagePath())) {
+                soltas.add(fotoAntes);
+            }
         }
-        return cards.saveAllAndFlush(lista).stream().map(CardResposta::de).toList();
+        List<CardResposta> resposta = cards.saveAllAndFlush(lista).stream().map(CardResposta::de).toList();
+        if (!soltas.isEmpty()) {
+            eventos.publishEvent(new FotosSoltas(u.id(), soltas));
+        }
+        return resposta;
     }
 
     @Transactional
     public void apagar(UsuarioLogado u, UUID id) {
         Card c = cards.findByIdAndUserId(id, u.id()).orElseThrow(() -> new NaoEncontrado("Card não encontrado."));
         cards.delete(c);
+        soltarSeTrocou(u, c.getImagePath(), null);
+    }
+
+    /** A foto antiga saiu do card: depois de salvar, a API apaga do Storage se ninguém mais usa. */
+    private void soltarSeTrocou(UsuarioLogado u, String antes, String depois) {
+        if (antes != null && !antes.equals(depois)) {
+            eventos.publishEvent(new FotosSoltas(u.id(), Set.of(antes)));
+        }
     }
 
     /**

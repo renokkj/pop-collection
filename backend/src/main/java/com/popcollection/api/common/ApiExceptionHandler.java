@@ -11,6 +11,8 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import com.popcollection.api.foto.FotosIndisponiveis;
+
 /**
  * Deixa todos os erros da API no mesmo formato (RFC 9457, "problem details"),
  * com mensagens em português que o site pode mostrar direto.
@@ -52,6 +54,13 @@ public class ApiExceptionHandler {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(
                 HttpStatus.BAD_REQUEST, "O corpo do pedido não é um JSON no formato esperado.");
         problem.setTitle("JSON inválido");
+        return problem;
+    }
+
+    @ExceptionHandler(FotosIndisponiveis.class)
+    ProblemDetail handleFotos(FotosIndisponiveis ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());
+        problem.setTitle("Fotos indisponíveis");
         return problem;
     }
 
