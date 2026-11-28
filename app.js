@@ -256,11 +256,26 @@
   }
 
   async function signPhotos() {
-    const need = [...cards.map((c) => c.image_path), ...folders.map((f) => f.cover_path), profile && profile.avatar_path].filter((p) => p && !photoUrls.has(p));
-    if (!need.length) return;
-    const { data } = await sb.storage.from(BUCKET).createSignedUrls(need, 60 * 60 * 6);
-    (data || []).forEach((d) => { if (d.signedUrl) photoUrls.set(d.path, d.signedUrl); });
+    await signMore([...cards.map((c) => c.image_path), ...folders.map((f) => f.cover_path), profile && profile.avatar_path], 60 * 60 * 6);
   }
+  // fotos: a API escolhe o lugar de cada uma, diz quem pode ver e apaga as que sobram; o arquivo vai direto ao Storage
+  async function signMore(paths, secs) {
+    const need = [...new Set(paths.filter((x) => x && !photoUrls.has(x)))];
+    for (let i = 0; i < need.length; i += 500) {
+      try {
+        const r = await api("/api/fotos/links", { method: "POST", body: { paths: need.slice(i, i + 500), segundos: secs } });
+        Object.entries(r.links || {}).forEach(([path, url]) => photoUrls.set(path, url));
+      } catch (e) {}
+    }
+  }
+  async function uploadPhoto(tipo, blob) {
+    const r = await api("/api/fotos/envio", { method: "POST", body: { tipo } });
+    const { error } = await sb.storage.from(BUCKET).uploadToSignedUrl(r.path, r.token, blob, { contentType: "image/jpeg" });
+    if (error) throw error;
+    return r.path;
+  }
+  // só para fotos que não chegaram a ser salvas (ou a foto de perfil antiga); o resto a API limpa sozinha
+  const dropPhotos = (paths) => { if (paths.length) api("/api/fotos", { method: "DELETE", body: { paths } }).catch(() => {}); };
 
   // ---------- peças do formulário ----------
   const radio = (name) => (document.querySelector(`input[name=${name}]:checked`) || {}).value;
@@ -558,10 +573,8 @@
       await Promise.all(entries.map(async (e) => {
         e.path = null;
         if (!e.photoBlob) return;
-        const path = `${user.id}/${crypto.randomUUID()}.jpg`;
-        const { error } = await sb.storage.from(BUCKET).upload(path, e.photoBlob, { contentType: "image/jpeg" });
-        if (error) photoFails++;
-        else { e.path = path; uploaded.push(path); }
+        try { e.path = await uploadPhoto("card", e.photoBlob); uploaded.push(e.path); }
+        catch (err) { photoFails++; }
       }));
       // num pedido, os fretes próprios do card não são tocados (ficam guardados)
       const values = (e) => {
@@ -586,12 +599,10 @@
         // saiu da Wishlist: vira compra em Pagamento (ou Chegada, se for presente)
         if (acq) Object.assign(v, { kind: "compra", arrived: false, arrived_at: null, in_binder: true },
           gift ? {} : { paid_price: false, paid_shipping: false, paid_shipping_to_gom: false, paid_tax: false });
-        const oldPath = target.image_path;
         const wasStage = stage(target);
         const { data, error } = await db("PATCH", "/api/cards/" + target.id, v);
         if (error) throw error;
         if (created) addGroupLocal(created);
-        if (e.path && oldPath) sb.storage.from(BUCKET).remove([oldPath]);
         Object.assign(target, data);
         const backToPay = wasStage === "arr" && stage(target) === "pay";
         keepPreview(e);
@@ -618,7 +629,7 @@
       tab = gift ? "arr" : "pay"; render();
       signPhotos().then(render);
     } catch (err) {
-      if (uploaded.length) sb.storage.from(BUCKET).remove(uploaded);
+      dropPhotos(uploaded);
       if (created) db("DELETE", "/api/grupos/" + created.id);
       toast("Não foi possível salvar. Tente de novo.");
     } finally {
@@ -994,7 +1005,6 @@
   async function removeCard(c) {
     const { error } = await db("DELETE", "/api/cards/" + c.id);
     if (error) { toast("Não foi possível apagar."); return; }
-    if (c.image_path) sb.storage.from(BUCKET).remove([c.image_path]);
     cards = cards.filter((x) => x.id !== c.id);
     if (editing && editing.id === c.id) { resetForm(); closeForm(); }
     toast("Card apagado.");
@@ -1170,10 +1180,7 @@
       for (const e of bdEntries) {
         e.path = null;
         if (!e.photoBlob) continue;
-        const path = `${user.id}/${crypto.randomUUID()}.jpg`;
-        const { error } = await sb.storage.from(BUCKET).upload(path, e.photoBlob, { contentType: "image/jpeg" });
-        if (error) throw error;
-        e.path = path; uploaded.push(path);
+        e.path = await uploadPhoto("card", e.photoBlob); uploaded.push(e.path);
       }
       const keep = (e) => { if (e.path && e.previewUrl) { photoUrls.set(e.path, e.previewUrl); e.previewUrl = null; } };
       if (bdEditing) {
@@ -1182,7 +1189,6 @@
         if (e.path) v.image_path = e.path;
         const { data, error } = await db("PATCH", "/api/cards/" + c.id, v);
         if (error) throw error;
-        if (e.path && c.image_path) sb.storage.from(BUCKET).remove([c.image_path]);
         Object.assign(c, data); keep(e);
         toast("Alterações salvas.");
       } else {
@@ -1201,7 +1207,7 @@
       bdSaving = false; closeBinderForm();
       if (sec !== bdScope) go(bdScope); else render();
     } catch (err) {
-      if (uploaded.length) sb.storage.from(BUCKET).remove(uploaded);
+      dropPhotos(uploaded);
       bdError("Não foi possível salvar. Confira a conexão e tente de novo.");
     } finally {
       bdSaving = false;
@@ -1257,18 +1263,14 @@
     try {
       let cover = fdCover || null;
       if (fdBlob) {
-        const path = `${user.id}/pastas/${crypto.randomUUID()}.jpg`;
-        const { error } = await sb.storage.from(BUCKET).upload(path, fdBlob, { contentType: "image/jpeg" });
-        if (error) throw error;
+        const path = await uploadPhoto("pasta", fdBlob);
         photoUrls.set(path, URL.createObjectURL(fdBlob));
         cover = path;
       }
       if (fdEditing) {
-        const old = fdEditing.cover_path;
         const { data, error } = await db("PATCH", "/api/pastas/" + fdEditing.id, { name, cover_path: cover });
         if (error) throw error;
         Object.assign(fdEditing, data);
-        if (old && old !== cover && old.includes("/pastas/")) sb.storage.from(BUCKET).remove([old]);
         toast("Pasta salva.");
       } else {
         const f = await createFolder(name, fdScope);
@@ -1295,7 +1297,6 @@
     const { error } = await db("DELETE", "/api/pastas/" + f.id);
     fdSaving = false;
     if (error) { toast("Não foi possível excluir a pasta."); return; }
-    if (f.cover_path && f.cover_path.includes("/pastas/")) sb.storage.from(BUCKET).remove([f.cover_path]);
     cards.forEach((c) => { if (c.folder_id === f.id) c.folder_id = null; });
     folders = folders.filter((x) => x.id !== f.id);
     if (bFolder === f.id) bFolder = "all";
@@ -1796,12 +1797,6 @@
         av, el("span", { class: "person-txt" }, el("b", { text: p.display_name }), el("span", { text: extra || "@" + p.username }))),
       p.is_me || (profile && p.id === profile.id) ? null : followBtn(p));
   };
-  async function signMore(paths, secs) {
-    const need = paths.filter((x) => x && !photoUrls.has(x));
-    if (!need.length) return;
-    const { data } = await sb.storage.from(BUCKET).createSignedUrls(need, secs);
-    (data || []).forEach((d) => { if (d.signedUrl) photoUrls.set(d.path, d.signedUrl); });
-  }
   $("sQuery").addEventListener("input", () => {
     clearTimeout(sTimer);
     const q = $("sQuery").value.trim();
@@ -2026,9 +2021,7 @@
     let path = old, uploaded = null;
     try {
       if (pePhoto instanceof Blob) {
-        uploaded = `${user.id}/perfil/${crypto.randomUUID()}.jpg`;
-        const { error } = await sb.storage.from(BUCKET).upload(uploaded, pePhoto, { contentType: "image/jpeg" });
-        if (error) { uploaded = null; throw error; }
+        uploaded = await uploadPhoto("perfil", pePhoto);
         path = uploaded;
       } else if (pePhoto === null) path = null;
       const { data, error } = await sb.from("profiles").update({
@@ -2036,7 +2029,7 @@
         binder_visibility: radio("peBinder") || "todos", wishlist_visibility: radio("peWish") || "todos",
       }).eq("id", user.id).select().single();
       if (error) throw error;
-      if (old && old !== path) sb.storage.from(BUCKET).remove([old]);
+      if (old && old !== path) dropPhotos([old]);
       if (uploaded && pePreview) photoUrls.set(uploaded, pePreview), (pePreview = null);
       profile = data;
       peSaving = false; $("peSubmit").disabled = false;
@@ -2044,7 +2037,7 @@
       toast("Perfil atualizado.");
       render();
     } catch (err) {
-      if (uploaded) sb.storage.from(BUCKET).remove([uploaded]);
+      if (uploaded) dropPhotos([uploaded]);
       peSaving = false; $("peSubmit").disabled = false;
       peError(saveError(err));
     }
