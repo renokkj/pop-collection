@@ -43,8 +43,6 @@
     try { return { data: await api(path, { method, body }), error: null }; }
     catch (error) { return { data: null, error }; }
   }
-  // acorda a API assim que a pessoa entra, para o Financeiro já encontrar ela de pé
-  const wakeApi = () => { if (API) fetch(API + "/api/status").catch(() => {}); };
 
   // ---------- estado ----------
   let user = null;
@@ -218,23 +216,23 @@
     else if (!next) { user = null; profile = null; visit = null; myFollowing = null; notifRows = []; unreadN = 0; cards = []; setGroups([]); photoUrls = new Map(); saving = false; closeForm(); resetForm(); closeGroups(); setMode("login"); show("authView"); }
   });
 
-  // Antes do app: o perfil. Sem perfil, a pessoa cria o @username primeiro.
-  // Se a tabela de perfis ainda não existir no banco, o app abre normalmente com um aviso.
+  // Antes do app: o perfil, pela API. Sem perfil (404), a pessoa cria o @username primeiro.
+  // Se a API não responder, o app abre mesmo assim, com um aviso.
   async function enterApp() {
     const me = user;
-    let missing = false;
-    const { data, error } = await sb.from("profiles").select("*").eq("id", me.id).maybeSingle();
-    if (user !== me) return;
-    if (error) missing = true;
-    profile = data || null;
-    if (!profile && !missing) { openSetup(); return; }
-    if (profile) { loadFollowCounts(); loadNotifs(); }
-    wakeApi();
     show("appView");
     loading = true; render();
+    const slow = setTimeout(() => notice("Acordando o servidor do Pop Collection… pode levar até um minuto."), 5000);
+    let failed = false;
+    try { profile = await api("/api/perfil"); }
+    catch (err) { profile = null; failed = err.status !== 404; }
+    finally { clearTimeout(slow); }
+    if (user !== me) return;
+    if (!profile && !failed) { openSetup(); return; }
+    if (profile) { followN = { seguidores: profile.followers, seguindo: profile.following }; loadNotifs(); }
     await loadAll();
     if (location.hash.startsWith("#@")) { visit = null; applyHash(); render(); }
-    if (missing) notice("Falta atualizar o banco para usar o perfil: rode o arquivo supabase/schema.sql no Supabase e recarregue a página.");
+    if (failed) notice("Não consegui carregar seu perfil agora. Confira a conexão e recarregue a página.");
   }
 
 
@@ -274,7 +272,7 @@
     if (error) throw error;
     return r.path;
   }
-  // só para fotos que não chegaram a ser salvas (ou a foto de perfil antiga); o resto a API limpa sozinha
+  // só para fotos que não chegaram a ser salvas; as trocadas e apagadas a API limpa sozinha
   const dropPhotos = (paths) => { if (paths.length) api("/api/fotos", { method: "DELETE", body: { paths } }).catch(() => {}); };
 
   // ---------- peças do formulário ----------
@@ -1534,10 +1532,10 @@
       set("Conferindo…", "");
       const my = ++seq;
       timer = setTimeout(async () => {
-        const { data, error } = await sb.from("profiles").select("id").eq("username", u).maybeSingle();
+        const { data, error } = await db("GET", "/api/perfil/disponivel?username=" + encodeURIComponent(u));
         if (my !== seq) return;
         if (error) return set("Não consegui conferir agora. Tente de novo.", "err");
-        if (data && data.id !== user.id) return set(`@${u} já está em uso.`, "err");
+        if (!data.disponivel) return set(`@${u} já está em uso.`, "err");
         state.ok = true; set(`@${u} está livre.`, "ok");
       }, 350);
     };
@@ -1545,7 +1543,8 @@
     state.check = check;
     return state;
   }
-  const saveError = (err) => (err && err.code === "23505" ? "Esse @username acabou de ser escolhido por outra pessoa. Tente outro." : "Não consegui salvar: " + (err?.message || "erro desconhecido"));
+  const saveError = (err) => (err && err.status === 409 ? "Esse @username acabou de ser escolhido por outra pessoa. Tente outro."
+    : "Não consegui salvar: " + (err?.problem?.detail || err?.message || "erro desconhecido"));
 
   function avatar(node, p) {
     const src = p && p.avatar_path && photoUrls.get(p.avatar_path);
@@ -1556,17 +1555,6 @@
   function heroBg(node, p) {
     const src = p && p.avatar_path && photoUrls.get(p.avatar_path);
     node.style.setProperty("--hero", src ? `url("${src.replace(/"/g, "%22")}")` : "none");
-  }
-  // seguidores e seguindo: contados na hora no banco
-  async function loadFollowCounts() {
-    const me = user;
-    const [a, b] = await Promise.all([
-      sb.from("follows").select("*", { count: "exact", head: true }).eq("following_id", me.id),
-      sb.from("follows").select("*", { count: "exact", head: true }).eq("follower_id", me.id),
-    ]);
-    if (user !== me) return;
-    followN = { seguidores: a.count || 0, seguindo: b.count || 0 };
-    if (sec === "perfil") render();
   }
   function renderMe() {
     avatar($("meSideAv"), profile); avatar($("meTopAv"), profile);
@@ -1595,14 +1583,14 @@
     const bad = u ? userProblem(u) : "Escolha um nome de usuário.";
     if (bad) { authMsg(bad, "err", "psMsg"); return $("psUser").focus(); }
     const btn = $("psSubmit"); btn.disabled = true; authMsg("", "err", "psMsg");
-    const { data, error } = await sb.from("profiles").insert({
+    const { data, error } = await db("POST", "/api/perfil", {
       username: u, display_name: name,
       binder_visibility: radio("psBinder") || "todos", wishlist_visibility: radio("psWish") || "todos",
-    }).select().single();
+    });
     btn.disabled = false;
     if (error) return authMsg(saveError(error), "err", "psMsg");
     profile = data;
-    loadFollowCounts(); loadNotifs();
+    followN = { seguidores: 0, seguindo: 0 }; loadNotifs();
     toast("Perfil criado!");
     show("appView");
     loading = true; render();
@@ -1680,7 +1668,7 @@
   let myFollowing = null; // quem você segue (para "Quem você segue" na pesquisa)
   async function loadMyFollowing() {
     myFollowing = [];
-    const { data } = await sb.rpc("follow_list", { p_profile: user.id, p_kind: "seguindo" });
+    const { data } = await db("GET", `/api/perfis/${user.id}/seguindo`);
     myFollowing = data || [];
     await signMore(myFollowing.map((x) => x.avatar_path), 60 * 60);
     if (sec === "busca") renderBusca();
@@ -1701,11 +1689,9 @@
       if (b.disabled) return;
       const was = !!p.i_follow;
       b.disabled = true; p.i_follow = !was; paint();
-      const { error } = was
-        ? await sb.from("follows").delete().eq("follower_id", user.id).eq("following_id", p.id)
-        : await sb.from("follows").insert({ following_id: p.id });
+      const { error } = await db(was ? "DELETE" : "PUT", "/api/seguindo/" + p.id);
       b.disabled = false;
-      if (error && error.code !== "23505") { p.i_follow = was; paint(); toast("Não deu certo. Tente de novo."); return; }
+      if (error) { p.i_follow = was; paint(); toast("Não deu certo. Tente de novo."); return; }
       followN.seguindo = Math.max(0, followN.seguindo + (was ? -1 : 1));
       myFollowing = null;
       [visit && visit.p, ...(sState.list || []), ...listRows, ...notifRows].forEach((x) => { if (x && x !== p && x.id === p.id) x.i_follow = p.i_follow; });
@@ -1725,7 +1711,7 @@
     $("ldBody").replaceChildren(el("div", { class: "people-msg", text: "Carregando…" }));
     listRows = [];
     if (!ldlg.open) ldlg.showModal();
-    const { data, error } = await sb.rpc("follow_list", { p_profile: p.id, p_kind: kind });
+    const { data, error } = await db("GET", `/api/perfis/${p.id}/${kind}`);
     if (error) return $("ldBody").replaceChildren(el("div", { class: "people-msg", text: "Não consegui carregar a lista agora." }));
     listRows = data || [];
     await signMore(listRows.map((x) => x.avatar_path), 60 * 60);
@@ -1742,17 +1728,10 @@
   let notifRows = [], unreadN = 0;
   async function loadNotifs() {
     const me = user;
-    const { data, error } = await sb.from("notifications").select("id, actor_id, type, created_at, read_at").order("created_at", { ascending: false }).limit(50);
+    const { data, error } = await db("GET", "/api/avisos");
     if (user !== me || error) return;
-    const list = data || [];
-    const ids = [...new Set(list.map((n) => n.actor_id))];
-    const [{ data: ps }, { data: fs }] = ids.length ? await Promise.all([
-      sb.from("profiles").select("id, username, display_name, avatar_path").in("id", ids),
-      sb.from("follows").select("following_id").eq("follower_id", me.id).in("following_id", ids),
-    ]) : [{ data: [] }, { data: [] }];
-    const byId = new Map((ps || []).map((x) => [x.id, x]));
-    const mine = new Set((fs || []).map((x) => x.following_id));
-    notifRows = list.filter((n) => byId.has(n.actor_id)).map((n) => ({ ...byId.get(n.actor_id), n, i_follow: mine.has(n.actor_id), follows_me: true }));
+    // cada aviso já vem com quem seguiu ("de") e se você segue essa pessoa de volta
+    notifRows = (data || []).map((n) => ({ ...n.de, n, follows_me: true }));
     unreadN = notifRows.filter((x) => !x.n.read_at).length;
     await signMore(notifRows.map((x) => x.avatar_path), 60 * 60);
     renderMe(); if (sec === "perfil") render();
@@ -1780,7 +1759,7 @@
       const now = new Date().toISOString();
       unread.forEach((x) => (x.n.read_at = now));
       unreadN = 0; renderMe();
-      await sb.from("notifications").update({ read_at: now }).eq("user_id", user.id).is("read_at", null);
+      await db("POST", "/api/avisos/lidos");
     }
   }
   $("ndClose").addEventListener("click", () => ndlg.close());
@@ -1805,7 +1784,7 @@
     if (!sState.busy) return;
     const my = ++sSeq;
     sTimer = setTimeout(async () => {
-      const { data, error } = await sb.rpc("search_profiles", { p_query: q });
+      const { data, error } = await db("GET", "/api/perfis?busca=" + encodeURIComponent(q));
       if (my !== sSeq) return;
       if (!error) await signMore((data || []).map((p) => p.avatar_path), 60 * 60);
       if (my !== sSeq) return;
@@ -1843,20 +1822,17 @@
   async function openVisit(username, scope) {
     if (visit && visit.username === username) { visit.scope = scope; visit.folder = "all"; return; }
     const v = visit = { username, scope, loading: true, missing: false, p: null, cards: { binder: [], wishlist: [] }, folders: { binder: [], wishlist: [] }, folder: "all" };
-    const { data, error } = await sb.rpc("get_profile", { p_username: username });
+    // uma chamada só: cabeçalho e, se estiverem visíveis, Binder e Wishlist
+    const { data, error } = await db("GET", "/api/perfis/" + encodeURIComponent(username));
     if (visit !== v) return;
-    const p = !error && data && data[0];
+    const p = !error && data && data.perfil;
     if (!p) { v.loading = false; v.missing = true; return render(); }
     if (p.is_me) { visit = null; location.replace("#" + (scope || "perfil")); return; }
     v.p = p;
-    const jobs = [];
     ["binder", "wishlist"].forEach((sc) => {
-      if (!p[sc + "_visible"]) return;
-      jobs.push(sb.rpc("profile_cards", { p_profile: p.id, p_scope: sc }).then(({ data }) => { v.cards[sc] = data || []; }));
-      jobs.push(sb.rpc("profile_folders", { p_profile: p.id, p_scope: sc }).then(({ data }) => { v.folders[sc] = data || []; }));
+      v.cards[sc] = (data[sc] && data[sc].cards) || [];
+      v.folders[sc] = (data[sc] && data[sc].pastas) || [];
     });
-    await Promise.all(jobs);
-    if (visit !== v) return;
     await signMore([p.avatar_path, ...v.cards.binder.map((c) => c.image_path), ...v.cards.wishlist.map((c) => c.image_path),
       ...v.folders.binder.map((f) => f.cover_path), ...v.folders.wishlist.map((f) => f.cover_path)], 60 * 60);
     if (visit !== v) return;
@@ -2024,12 +2000,12 @@
         uploaded = await uploadPhoto("perfil", pePhoto);
         path = uploaded;
       } else if (pePhoto === null) path = null;
-      const { data, error } = await sb.from("profiles").update({
+      // a API apaga a foto antiga do Storage depois de salvar
+      const { data, error } = await db("PATCH", "/api/perfil", {
         display_name: name, username: u, favorite_groups: peGroups, avatar_path: path,
         binder_visibility: radio("peBinder") || "todos", wishlist_visibility: radio("peWish") || "todos",
-      }).eq("id", user.id).select().single();
+      });
       if (error) throw error;
-      if (old && old !== path) dropPhotos([old]);
       if (uploaded && pePreview) photoUrls.set(uploaded, pePreview), (pePreview = null);
       profile = data;
       peSaving = false; $("peSubmit").disabled = false;
