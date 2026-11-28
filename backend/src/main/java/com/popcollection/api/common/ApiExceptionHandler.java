@@ -57,6 +57,13 @@ public class ApiExceptionHandler {
         return problem;
     }
 
+    @ExceptionHandler(Conflito.class)
+    ProblemDetail handleConflito(Conflito ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+        problem.setTitle("Conflito");
+        return problem;
+    }
+
     @ExceptionHandler(FotosIndisponiveis.class)
     ProblemDetail handleFotos(FotosIndisponiveis ex) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());

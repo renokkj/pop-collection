@@ -2,7 +2,7 @@
 
 API do [Pop Collection](../README.md) em **Java 21 + Spring Boot**. Ela vai assumir, aos poucos, as regras do app que hoje ficam no `app.js` (financeiro, grupos, quem vê o quê), usando o mesmo banco PostgreSQL do Supabase.
 
-> Etapa 5 de 7: o site já usa a API para o Financeiro, para cadastrar, editar e apagar cards, grupos e pastas, e para as fotos. Login e perfis continuam direto no Supabase.
+> Etapa 6 de 7: o site usa a API para o Financeiro, para cards, grupos e pastas, para as fotos e para perfis, seguidores e avisos. Só o login continua direto no Supabase Auth.
 
 ## Stack
 
@@ -90,7 +90,7 @@ src/main/java/com/popcollection/api/
 ├── foto/      /api/fotos: envio assinado, links para ver e limpeza do Storage
 ├── finance/   GET /api/financeiro/resumo
 ├── stats/     total das coleções apagadas antes
-├── profile/   tabela profiles (JPA)
+├── profile/   /api/perfil (o meu), /api/perfis (pesquisa e perfil de alguém), /api/seguindo e /api/avisos
 ├── me/        GET /api/me
 └── status/    GET /api/status
 ```
@@ -101,4 +101,5 @@ src/main/java/com/popcollection/api/
 - **Banco:** a API entra como `pop_api`, que só lê e grava as tabelas do app. Contas (`auth`) e as tabelas internas do Storage ficam de fora. O dono dos dados vem sempre do token, nunca do que o site envia.
 - **Campos:** cards, grupos e pastas usam os mesmos nomes de campo da tabela (`name`, `price`, `group_id`...). Só os campos da lista de cada tipo são aceitos (`user_id` e `id`, por exemplo, são recusados), com as mesmas regras do banco: tamanho dos textos, valores em reais, card de Binder e Wishlist sem valores, foto só na pasta da própria pessoa, grupo e pasta só da própria pessoa.
 - **Fotos:** o bucket `photocards` continua privado e só a API tem a chave secreta. Para enviar, o site pede um lugar em `POST /api/fotos/envio` (a API escolhe o caminho dentro da pasta da pessoa) e manda o arquivo direto ao Storage com o token recebido, sem passar o arquivo pela API. Para mostrar, pede `POST /api/fotos/links`, que só devolve links das fotos que a pessoa pode ver: as dela, fotos de perfil e as do Binder ou da Wishlist de quem deixou aquela parte do perfil em "Todos" (as mesmas regras do `photo_visible` do `schema.sql`). Quando um card é apagado ou uma foto ou capa é trocada, a API apaga do Storage a foto antiga depois que o banco confirma, se ela não for usada em mais nenhum lugar.
+- **Perfis:** quem visita um perfil só recebe foto, nome, grupo e pasta de cada card do Binder ou da Wishlist, e só se a pessoa deixou aquela parte em "Todos". Valores, vendedor, pedidos e datas nunca saem. As consultas (`PerfilConsultas`) seguem as mesmas regras das funções `get_profile`, `profile_cards`, `search_profiles` e `follow_list` do `schema.sql`, com quem pergunta vindo do token. Seguir alguém cria o aviso pelo próprio banco (trigger `follows_notify`).
 - **API acordada:** o plano gratuito do Render dorme depois de 15 minutos sem uso. O workflow `.github/workflows/manter-api-acordada.yml` chama `/api/status` a cada 10 minutos.
