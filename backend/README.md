@@ -2,7 +2,7 @@
 
 API do [Pop Collection](../README.md) em **Java 21 + Spring Boot**. Ela vai assumir, aos poucos, as regras do app que hoje ficam no `app.js` (financeiro, grupos, quem vê o quê), usando o mesmo banco PostgreSQL do Supabase.
 
-> Etapa 2 de 7: a API confere o login do Supabase, conecta no banco com um usuário próprio e responde `GET /api/me`. O site ainda não usa a API.
+> Etapa 4 de 7: o site já usa a API para o Financeiro e para cadastrar, editar e apagar cards, grupos e pastas. Login e fotos continuam direto no Supabase.
 
 ## Stack
 
@@ -36,6 +36,7 @@ Depois abra:
 
 - http://localhost:8080/api/status: nome, versão e horário da API
 - http://localhost:8080/api/me: a conta logada (precisa do token de login)
+- http://localhost:8080/api/colecao: cards, grupos e pastas da conta, numa chamada só (precisa do token)
 - http://localhost:8080/actuator/health: se a API está de pé
 - http://localhost:8080/swagger-ui.html: todos os endpoints, com botão para testar
 
@@ -79,8 +80,14 @@ O código fica separado por assunto, e dentro de cada assunto pelas camadas `Con
 ```
 src/main/java/com/popcollection/api/
 ├── config/    segurança, CORS, Swagger, relógio
-├── common/    tratamento de erros
+├── common/    erros, leitura e validação dos campos enviados
 ├── auth/      regras do token do Supabase e usuário logado
+├── card/      /api/cards: cadastrar (um ou vários), editar, editar em lote, apagar
+├── group/     /api/grupos: grupos de compra e quais cards estão em cada um
+├── folder/    /api/pastas: pastas do Binder e da Wishlist
+├── colecao/   GET /api/colecao: tudo o que o site precisa para abrir
+├── finance/   GET /api/financeiro/resumo
+├── stats/     total das coleções apagadas antes
 ├── profile/   tabela profiles (JPA)
 ├── me/        GET /api/me
 └── status/    GET /api/status
@@ -90,3 +97,5 @@ src/main/java/com/popcollection/api/
 
 - **Login:** o site continua entrando pelo Supabase Auth. Em cada chamada, manda `Authorization: Bearer <token>`. A API confere a assinatura com as chaves públicas do Supabase, o emissor, a validade e se é login de uma pessoa (`aud = authenticated`). A chave `anon` do site é recusada.
 - **Banco:** a API entra como `pop_api`, que só lê e grava as tabelas do app. Contas (`auth`) e fotos (`storage`) ficam de fora. O dono dos dados vem sempre do token, nunca do que o site envia.
+- **Campos:** cards, grupos e pastas usam os mesmos nomes de campo da tabela (`name`, `price`, `group_id`...). Só os campos da lista de cada tipo são aceitos (`user_id` e `id`, por exemplo, são recusados), com as mesmas regras do banco: tamanho dos textos, valores em reais, card de Binder e Wishlist sem valores, foto só na pasta da própria pessoa, grupo e pasta só da própria pessoa.
+- **API acordada:** o plano gratuito do Render dorme depois de 15 minutos sem uso. O workflow `.github/workflows/manter-api-acordada.yml` chama `/api/status` a cada 10 minutos.

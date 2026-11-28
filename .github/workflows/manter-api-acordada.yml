@@ -1,0 +1,20 @@
+# Mantém a API do Render acordada: no plano gratuito ela dorme depois de 15 minutos sem uso
+# e leva quase um minuto para acordar. Um serviço ligado o mês todo usa ~744 das 750 horas grátis.
+# Obs.: o GitHub pausa agendamentos de repositórios sem nenhuma atividade por 60 dias.
+name: Manter a API acordada
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  chamar:
+    name: Chamar /api/status
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Chamar a API
+        run: curl --fail --silent --show-error --max-time 120 --retry 2 https://pop-collection-api.onrender.com/api/status

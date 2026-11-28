@@ -3,7 +3,9 @@ package com.popcollection.api.common;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -26,6 +28,39 @@ public class ApiExceptionHandler {
                 HttpStatus.BAD_REQUEST, "Alguns campos não estão certos.");
         problem.setTitle("Dados inválidos");
         problem.setProperty("campos", fields);
+        return problem;
+    }
+
+    @ExceptionHandler(DadosInvalidos.class)
+    ProblemDetail handleDadosInvalidos(DadosInvalidos ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.BAD_REQUEST, "Alguns campos não estão certos.");
+        problem.setTitle("Dados inválidos");
+        problem.setProperty("campos", ex.campos());
+        return problem;
+    }
+
+    @ExceptionHandler(NaoEncontrado.class)
+    ProblemDetail handleNaoEncontrado(NaoEncontrado ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
+        problem.setTitle("Não encontrado");
+        return problem;
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    ProblemDetail handleJsonInvalido(HttpMessageNotReadableException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.BAD_REQUEST, "O corpo do pedido não é um JSON no formato esperado.");
+        problem.setTitle("JSON inválido");
+        return problem;
+    }
+
+    /** Última barreira: uma regra do banco recusou os dados (a API confere antes, então é raro). */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    ProblemDetail handleBanco(DataIntegrityViolationException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.CONFLICT, "O banco não aceitou esses dados.");
+        problem.setTitle("Dados recusados");
         return problem;
     }
 }
