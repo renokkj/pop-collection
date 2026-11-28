@@ -17,19 +17,31 @@
   const sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
 
   // ---------- API Java (backend/) ----------
-  // Por enquanto só o Financeiro vem da API. Sem API_URL no config.js, o site faz as contas sozinho.
+  // Cards, grupos, pastas e o Financeiro passam pela API Java (backend/); login e fotos continuam no Supabase.
   const API = String(cfg.API_URL || "").replace(/\/+$/, "");
-  async function api(path) {
+  async function api(path, { method = "GET", body } = {}) {
     const { data } = await sb.auth.getSession();
     const token = data.session && data.session.access_token;
     if (!API || !token) throw new Error("sem API");
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(), 90000); // no plano grátis, a API pode estar "acordando"
     try {
-      const res = await fetch(API + path, { headers: { Authorization: "Bearer " + token }, signal: ctl.signal });
-      if (!res.ok) throw new Error("API respondeu " + res.status);
-      return await res.json();
+      const headers = { Authorization: "Bearer " + token };
+      if (body !== undefined) headers["Content-Type"] = "application/json";
+      const res = await fetch(API + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), signal: ctl.signal });
+      if (!res.ok) {
+        const err = new Error("API respondeu " + res.status);
+        err.status = res.status;
+        try { err.problem = await res.json(); } catch (e) {}
+        throw err;
+      }
+      return res.status === 204 ? null : await res.json();
     } finally { clearTimeout(timer); }
+  }
+  // mesmo formato de resposta do Supabase ({ data, error }), para as telas tratarem erro do mesmo jeito
+  async function db(method, path, body) {
+    try { return { data: await api(path, { method, body }), error: null }; }
+    catch (error) { return { data: null, error }; }
   }
   // acorda a API assim que a pessoa entra, para o Financeiro já encontrar ela de pé
   const wakeApi = () => { if (API) fetch(API + "/api/status").catch(() => {}); };
@@ -229,24 +241,17 @@
   // ---------- dados ----------
   async function loadAll() {
     try {
-      const [{ data: rows, error: e1 }, { data: st, error: e2 }, { data: gs, error: e3 }, { data: fs, error: e4 }] = await Promise.all([
-        sb.from("cards").select("*").order("created_at", { ascending: false }).order("name"),
-        sb.from("stats").select("*").maybeSingle(),
-        sb.from("card_groups").select("*").order("created_at", { ascending: false }),
-        sb.from("folders").select("*").order("position").order("created_at"),
-      ]);
-      if (e1) throw e1;
-      if (e2) throw e2;
-      if (e3) throw e3;
-      if (e4) throw e4;
-      cards = rows || [];
-      folders = fs || [];
-      setGroups(gs || []);
-      archived = { total: Number(st?.archived_total) || 0, count: Number(st?.archived_count) || 0 };
+      // a API pode estar acordando (plano grátis do Render): avisa se demorar
+      const slow = setTimeout(() => notice("Acordando o servidor do Pop Collection… pode levar até um minuto."), 5000);
+      const col = await api("/api/colecao").finally(() => clearTimeout(slow));
+      cards = col.cards || [];
+      folders = col.pastas || [];
+      setGroups(col.grupos || []);
+      archived = { total: Number(col.arquivado?.total) || 0, count: Number(col.arquivado?.cards) || 0 };
       await signPhotos();
       notice("");
     } catch (err) {
-      notice("Não consegui carregar seus cards. Confira se rodou o arquivo supabase/schema.sql no Supabase e recarregue a página.");
+      notice("Não consegui carregar seus cards. Confira a conexão e recarregue a página.");
     } finally { loading = false; render(); }
   }
 
@@ -543,8 +548,7 @@
     const uploaded = [];
     try {
       if (mode === "new") {
-        const { data, error } = await sb.from("card_groups")
-          .insert({ name: groupName, purchase_type: t, origin: o, ...fGroupFees.values(t, o) }).select().single();
+        const { data, error } = await db("POST", "/api/grupos", { name: groupName, purchase_type: t, origin: o, ...fGroupFees.values(t, o) });
         if (error) throw error;
         created = data;
       }
@@ -584,7 +588,7 @@
           gift ? {} : { paid_price: false, paid_shipping: false, paid_shipping_to_gom: false, paid_tax: false });
         const oldPath = target.image_path;
         const wasStage = stage(target);
-        const { data, error } = await sb.from("cards").update(v).eq("id", target.id).select().single();
+        const { data, error } = await db("PATCH", "/api/cards/" + target.id, v);
         if (error) throw error;
         if (created) addGroupLocal(created);
         if (e.path && oldPath) sb.storage.from(BUCKET).remove([oldPath]);
@@ -602,7 +606,7 @@
         if (g && !gift) { v.purchase_type = g.purchase_type; v.origin = g.origin; }
         return v;
       });
-      const { data, error } = await sb.from("cards").insert(rows).select();
+      const { data, error } = await db("POST", "/api/cards/lote", rows);
       if (error) throw error;
       if (created) addGroupLocal(created);
       entries.forEach(keepPreview);
@@ -615,7 +619,7 @@
       signPhotos().then(render);
     } catch (err) {
       if (uploaded.length) sb.storage.from(BUCKET).remove(uploaded);
-      if (created) sb.from("card_groups").delete().eq("id", created.id);
+      if (created) db("DELETE", "/api/grupos/" + created.id);
       toast("Não foi possível salvar. Tente de novo.");
     } finally {
       saving = false;
@@ -797,24 +801,21 @@
     try {
       let g;
       if (gEditing) {
-        const { data, error } = await sb.from("card_groups").update(values).eq("id", gEditing.id).select().single();
+        const { data, error } = await db("PATCH", "/api/grupos/" + gEditing.id, values);
         if (error) throw error;
         g = Object.assign(gEditing, data);
       } else {
-        const { data, error } = await sb.from("card_groups").insert(values).select().single();
+        const { data, error } = await db("POST", "/api/grupos", values);
         if (error) throw error;
         g = data; addGroupLocal(g);
       }
       const add = cards.filter((c) => gMembers.has(c.id) && !c.group_id); // nunca tira um card de outro pedido
       const rem = cards.filter((c) => c.group_id === g.id && !gMembers.has(c.id));
-      if (add.length) {
-        const { error } = await sb.from("cards").update({ group_id: g.id }).in("id", add.map((c) => c.id));
+      if (add.length || rem.length) {
+        const ids = cards.filter((c) => (c.group_id === g.id && gMembers.has(c.id)) || add.includes(c)).map((c) => c.id);
+        const { error } = await db("PUT", `/api/grupos/${g.id}/cards`, { ids });
         if (error) throw error;
         add.forEach((c) => (c.group_id = g.id));
-      }
-      if (rem.length) {
-        const { error } = await sb.from("cards").update({ group_id: null }).in("id", rem.map((c) => c.id));
-        if (error) throw error;
         rem.forEach((c) => (c.group_id = null));
       }
       setGroupBusy(false);
@@ -838,7 +839,7 @@
   });
   async function deleteGroup(g) {
     setGroupBusy(true);
-    const { error } = await sb.from("card_groups").delete().eq("id", g.id);
+    const { error } = await db("DELETE", "/api/grupos/" + g.id);
     setGroupBusy(false);
     if (error) { toast("Não foi possível excluir o grupo."); return; }
     cards.forEach((c) => { if (c.group_id === g.id) c.group_id = null; });
@@ -953,7 +954,7 @@
     busy.add(c.id);
     const before = { ...c };
     Object.assign(c, changes); render();
-    const { error } = await sb.from("cards").update(changes).eq("id", c.id);
+    const { error } = await db("PATCH", "/api/cards/" + c.id, changes);
     busy.delete(c.id);
     if (error) { Object.assign(c, before); toast("Não foi possível atualizar. Tente de novo."); }
     else if (msg) toast(msg);
@@ -967,7 +968,7 @@
     ids.forEach((id) => busy.add(id));
     const before = sel.map((c) => ({ ...c }));
     sel.forEach((c) => Object.assign(c, changes)); render();
-    const { error } = await sb.from("cards").update(changes).in("id", ids);
+    const { error } = await db("PATCH", "/api/cards", { ids, alteracao: changes });
     ids.forEach((id) => busy.delete(id));
     if (error) { sel.forEach((c, i) => Object.assign(c, before[i])); toast("Não foi possível atualizar. Tente de novo."); }
     else if (msg) toast(msg);
@@ -981,7 +982,7 @@
     const before = { ...g };
     const wasPay = members(g).filter((c) => stage(c) === "pay");
     Object.assign(g, changes); render();
-    const { error } = await sb.from("card_groups").update(changes).eq("id", g.id);
+    const { error } = await db("PATCH", "/api/grupos/" + g.id, changes);
     busy.delete(key);
     if (error) { Object.assign(g, before); toast("Não foi possível atualizar. Tente de novo."); }
     else {
@@ -991,7 +992,7 @@
     render();
   }
   async function removeCard(c) {
-    const { error } = await sb.from("cards").delete().eq("id", c.id);
+    const { error } = await db("DELETE", "/api/cards/" + c.id);
     if (error) { toast("Não foi possível apagar."); return; }
     if (c.image_path) sb.storage.from(BUCKET).remove([c.image_path]);
     cards = cards.filter((x) => x.id !== c.id);
@@ -1023,7 +1024,7 @@
 
   async function createFolder(name, scope) {
     const position = scopeFolders(scope).reduce((m, f) => Math.max(m, f.position || 0), 0) + 1;
-    const { data, error } = await sb.from("folders").insert({ name, scope, position }).select().single();
+    const { data, error } = await db("POST", "/api/pastas", { name, scope, position });
     if (error) throw error;
     folders.push(data);
     return data;
@@ -1179,7 +1180,7 @@
         const e = bdEntries[0], c = bdEditing;
         const v = { name: e.name.value.trim(), artist: artistName(e.artist.value), folder_id };
         if (e.path) v.image_path = e.path;
-        const { data, error } = await sb.from("cards").update(v).eq("id", c.id).select().single();
+        const { data, error } = await db("PATCH", "/api/cards/" + c.id, v);
         if (error) throw error;
         if (e.path && c.image_path) sb.storage.from(BUCKET).remove([c.image_path]);
         Object.assign(c, data); keep(e);
@@ -1189,7 +1190,7 @@
         const wish = bdScope === "wishlist";
         const rows = bdEntries.map((e) => ({ kind: bdScope, name: e.name.value.trim(), artist: artistName(e.artist.value), image_path: e.path, folder_id, purchased_on: null,
           ...(wish ? { arrived: false, arrived_at: null, wished_at: now } : { arrived: true, arrived_at: now }) }));
-        const { data, error } = await sb.from("cards").insert(rows).select();
+        const { data, error } = await db("POST", "/api/cards/lote", rows);
         if (error) throw error;
         bdEntries.forEach(keep);
         cards.unshift(...data);
@@ -1264,14 +1265,14 @@
       }
       if (fdEditing) {
         const old = fdEditing.cover_path;
-        const { data, error } = await sb.from("folders").update({ name, cover_path: cover }).eq("id", fdEditing.id).select().single();
+        const { data, error } = await db("PATCH", "/api/pastas/" + fdEditing.id, { name, cover_path: cover });
         if (error) throw error;
         Object.assign(fdEditing, data);
         if (old && old !== cover && old.includes("/pastas/")) sb.storage.from(BUCKET).remove([old]);
         toast("Pasta salva.");
       } else {
         const f = await createFolder(name, fdScope);
-        if (cover) { await sb.from("folders").update({ cover_path: cover }).eq("id", f.id); f.cover_path = cover; }
+        if (cover) { await db("PATCH", "/api/pastas/" + f.id, { cover_path: cover }); f.cover_path = cover; }
         bFolder = f.id;
         toast(`Pasta "${name}" criada. Use Selecionar para colocar cards nela.`);
       }
@@ -1291,7 +1292,7 @@
   });
   async function deleteFolder(f) {
     fdSaving = true;
-    const { error } = await sb.from("folders").delete().eq("id", f.id);
+    const { error } = await db("DELETE", "/api/pastas/" + f.id);
     fdSaving = false;
     if (error) { toast("Não foi possível excluir a pasta."); return; }
     if (f.cover_path && f.cover_path.includes("/pastas/")) sb.storage.from(BUCKET).remove([f.cover_path]);
