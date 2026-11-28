@@ -1,8 +1,8 @@
 # Pop Collection API
 
-API do [Pop Collection](../README.md) em **Java 21 + Spring Boot**. Ela vai assumir, aos poucos, as regras do app que hoje ficam no `app.js` (financeiro, grupos, quem vê o quê), usando o mesmo banco PostgreSQL do Supabase.
+API do [Pop Collection](../README.md) em **Java 21 + Spring Boot**. Ela concentra as regras do app (cards, grupos, pastas, financeiro, fotos, perfis e quem vê o quê) e usa o mesmo banco PostgreSQL do Supabase.
 
-> Etapa 6 de 7: o site usa a API para o Financeiro, para cards, grupos e pastas, para as fotos e para perfis, seguidores e avisos. Só o login continua direto no Supabase Auth.
+> Todo o acesso do site aos dados passa por esta API. O site só fala direto com o Supabase para o login e para mandar o arquivo de cada foto com o envio assinado que a API entrega. O acesso direto às tabelas foi fechado pelo `supabase/fechar-acesso-direto.sql`, e os testes rodam com ele aplicado.
 
 ## Stack
 

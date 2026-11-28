@@ -90,6 +90,33 @@ class BancoIntegracaoTest extends BancoDeTeste {
                 .hasStackTraceContaining("permission denied");
     }
 
+    /** Etapa 7: a chave do site (anon) e as contas logadas não leem nem chamam nada direto; só a API. */
+    @Test
+    void siteNaoAcessaOBancoDireto() throws Exception {
+        for (String papel : new String[] {"anon", "authenticated"}) {
+            for (String comando : new String[] {
+                    "select * from public.cards",
+                    "select * from public.profiles",
+                    "insert into public.follows (follower_id, following_id) values (gen_random_uuid(), gen_random_uuid())",
+                    "select * from public.notifications",
+                    "select * from public.search_profiles('luna')",
+                    "select public.photo_visible('x/y.jpg')"}) {
+                try (Connection c = DriverManager.getConnection(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword())) {
+                    c.createStatement().execute("set role " + papel);
+                    assertThatThrownBy(() -> c.createStatement().execute(comando))
+                            .as(papel + ": " + comando)
+                            .hasMessageContaining("permission denied");
+                }
+            }
+        }
+        try (Connection c = DriverManager.getConnection(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
+                java.sql.ResultSet r = c.createStatement().executeQuery(
+                        "select count(*) from pg_policies where schemaname = 'storage' and tablename = 'objects'")) {
+            r.next();
+            assertThat(r.getInt(1)).as("regras de fotos para o site").isZero();
+        }
+    }
+
     @Test
     void flywayGuardaOHistoricoNoEsquemaApi() {
         assertThat(jdbc.queryForObject(

@@ -11,6 +11,10 @@ Controle as compras, os pagamentos e a chegada dos seus photocards, monte o Bind
 ![HTML5](https://img.shields.io/badge/HTML5-E34F26?logo=html5&logoColor=white)
 ![CSS3](https://img.shields.io/badge/CSS3-1572B6)
 ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=black)
+![Java 21](https://img.shields.io/badge/Java_21-ED8B00?logo=openjdk&logoColor=white)
+![Spring Boot](https://img.shields.io/badge/Spring_Boot-6DB33F?logo=springboot&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
 ![Supabase](https://img.shields.io/badge/Supabase-3FCF8E?logo=supabase&logoColor=white)
 ![GitHub Pages](https://img.shields.io/badge/GitHub_Pages-222222?logo=githubpages&logoColor=white)
 
@@ -129,17 +133,52 @@ flowchart LR
 
 <sub>Telas com dados de exemplo.</sub>
 
+## Arquitetura
+
+O site é estático e não fala direto com o banco: tudo passa por uma API própria em Java. O Supabase cuida do login, do PostgreSQL e do armazenamento das fotos.
+
+```mermaid
+flowchart LR
+    S["Site<br>HTML, CSS e JS<br>(GitHub Pages)"]
+    API["API Java 21 + Spring Boot<br>(Render, Docker)"]
+    subgraph Supabase
+        AUTH[Auth<br>login]
+        DB[(PostgreSQL<br>RLS)]
+        ST[Storage<br>fotos privadas]
+    end
+    S -- "login" --> AUTH
+    S -- "REST + token do login" --> API
+    API -- "confere o token<br>(chaves públicas)" --> AUTH
+    API -- "JPA / JDBC<br>usuário pop_api" --> DB
+    API -- "links e envios assinados<br>(chave secreta)" --> ST
+    S -. "arquivo da foto<br>(envio assinado)" .-> ST
+```
+
+- **Login:** o site entra pelo Supabase Auth e manda o token em cada chamada. A API confere a assinatura e a validade, e o dono dos dados vem sempre do token.
+- **Regras na API:** cadastro e edição de cards, grupos e pastas com validação campo a campo, cálculo do Financeiro, perfis, seguidores e avisos, e quem pode ver cada foto.
+- **Banco:** a API entra como `pop_api`, um usuário que só lê e grava as tabelas do app. O site não tem acesso direto a nenhuma tabela ou função.
+- **Fotos:** o bucket é privado. A API escolhe o caminho de cada foto e entrega links que valem por pouco tempo; o arquivo vai do site direto ao Storage, sem passar pela API.
+- **Sempre gratuito:** Supabase, Render e GitHub Pages nos planos grátis. Um agendamento do GitHub Actions chama a API a cada 10 minutos para ela não dormir.
+
+Detalhes da API, das rotas e dos testes em [`backend/README.md`](backend/README.md). A documentação interativa (Swagger) fica em https://pop-collection-api.onrender.com/swagger-ui.html.
+
 ## Tecnologias
 
 | Parte | Tecnologia |
 | --- | --- |
 | Site | HTML, CSS e JavaScript puros, sem etapa de build; fontes Quicksand e Nunito (Google Fonts) |
-| Hospedagem | GitHub Pages (branch `main`, pasta `/ (root)`) |
-| Contas, banco e fotos | [Supabase](https://supabase.com), na região São Paulo |
+| API | Java 21, Spring Boot 4 (Web MVC, Security com OAuth2 Resource Server, Data JPA, Flyway), springdoc-openapi |
+| Testes | JUnit 5, MockMvc e Testcontainers (PostgreSQL de verdade em Docker), com testes no navegador usando Playwright |
+| Hospedagem | Site no GitHub Pages; API no Render (Docker, plano gratuito) |
+| Contas, banco e fotos | [Supabase](https://supabase.com) (Auth, PostgreSQL e Storage), na região São Paulo |
 
 ## Banco de dados
 
-O banco fica no Supabase (PostgreSQL). Tudo está em [`supabase/schema.sql`](supabase/schema.sql), que pode ser rodado de novo sem apagar dados.
+O banco fica no Supabase (PostgreSQL). Para montar do zero, rode no SQL Editor, nesta ordem:
+
+1. [`supabase/schema.sql`](supabase/schema.sql): tabelas, regras e bucket de fotos (pode ser rodado de novo sem apagar dados).
+2. [`supabase/api-usuario-pop_api.sql`](supabase/api-usuario-pop_api.sql): o usuário `pop_api` da API.
+3. [`supabase/fechar-acesso-direto.sql`](supabase/fechar-acesso-direto.sql): tira o acesso direto do site, para que tudo passe pela API.
 
 | Tabela | O que guarda |
 | --- | --- |
@@ -155,10 +194,12 @@ Os totais do app somam só os cards com `kind = 'compra'`.
 
 ## Segurança
 
-- As regras de acesso (RLS) do [`schema.sql`](supabase/schema.sql) limitam cada pessoa aos próprios dados.
-- Quem visita um perfil não lê a tabela `cards`: funções do banco devolvem só foto, nome, grupo e pasta dos cards visíveis, nunca valores.
-- O bucket de fotos é privado, e as fotos são exibidas por links temporários.
-- A chave `anon` do [`config.js`](config.js) pode ser pública. **Nunca** coloque a `service_role` no repositório.
+- O site não acessa tabelas, funções nem fotos direto: a chave pública do [`config.js`](config.js) só serve para o login.
+- A API usa o dono vindo do token de login em todas as consultas, e cada rota só mexe nos dados da própria pessoa.
+- Quem visita um perfil recebe só foto, nome, grupo e pasta dos cards visíveis, nunca valores, vendedor ou compras.
+- O bucket de fotos é privado, e as fotos são exibidas por links temporários que a API só entrega para quem pode ver.
+- As regras por dono (RLS) continuam no banco como segunda barreira.
+- Senhas e chaves secretas ficam em variáveis de ambiente (arquivo `.env` local e painel do Render), **nunca** no repositório.
 
 ## Arquivos
 
@@ -166,10 +207,12 @@ Os totais do app somam só os cards com `kind = 'compra'`.
 | --- | --- |
 | [`index.html`](index.html) | Telas de login e do app (Início, Compras, Binder, Wishlist, Financeiro, Perfil e Colecionadores) e as janelas de cadastro, grupos, pastas, detalhes, perfil e avisos |
 | [`style.css`](style.css) | Visual Y2K em roxo, com vidro e brilho (temas claro e escuro) |
-| [`app.js`](app.js) | Contas, compras, grupos, Binder, Wishlist, pastas, fotos, totais, gráficos, perfis, seguir e avisos |
-| [`config.js`](config.js) | URL e chave `anon` do Supabase |
+| [`app.js`](app.js) | Telas e interações do app; os dados vêm da API (`api()` e `db()`) |
+| [`config.js`](config.js) | Endereço da API e URL e chave pública do Supabase (só para o login) |
+| [`backend/`](backend) | A API em Java + Spring Boot, com os testes e o Dockerfile (veja o [README da API](backend/README.md)) |
+| [`render.yaml`](render.yaml) | Como o Render publica a API |
 | [`icons/`](icons) e [`manifest.webmanifest`](manifest.webmanifest) | Logo, ícone da aba e ícone para instalar o site como app |
-| [`supabase/schema.sql`](supabase/schema.sql) | Tabelas, regras de segurança e bucket de fotos (veja [Banco de dados](#banco-de-dados)) |
+| [`supabase/`](supabase) | Tabelas, regras, usuário da API e o fechamento do acesso direto (veja [Banco de dados](#banco-de-dados)) |
 
 ## Rodar no computador
 
@@ -179,4 +222,4 @@ cd pop-collection
 python3 -m http.server 8000
 ```
 
-Depois, abra http://localhost:8000.
+Depois, abra http://localhost:8000. O site usa a API publicada; para rodar a API no computador, veja o [README da API](backend/README.md).

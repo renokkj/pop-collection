@@ -14,7 +14,8 @@ import org.testcontainers.utility.MountableFile;
  * Sobe um PostgreSQL de verdade (Docker) parecido com o do Supabase:
  * 1) o que o Supabase já traz (papéis, auth, storage), 2) o supabase/schema.sql do app e
  * 3) o supabase/api-usuario-pop_api.sql, rodado por um usuário que NÃO é superuser (como o "postgres"
- * do Supabase, que só pode criar usuários e é dono das tabelas). A API entra como pop_api, igual em produção.
+ * do Supabase, que só pode criar usuários e é dono das tabelas) e 4) o supabase/fechar-acesso-direto.sql,
+ * que tira o acesso direto do site. A API entra como pop_api, igual em produção.
  */
 public abstract class BancoDeTeste {
 
@@ -41,7 +42,9 @@ public abstract class BancoDeTeste {
             .withCopyToContainer(Transferable.of(DONO_DAS_TABELAS),
                     "/docker-entrypoint-initdb.d/03-dono-sem-superuser.sql")
             .withCopyToContainer(Transferable.of("set role dono_supabase;\n" + usuarioDaApi()),
-                    "/docker-entrypoint-initdb.d/04-api-usuario-pop_api.sql");
+                    "/docker-entrypoint-initdb.d/04-api-usuario-pop_api.sql")
+            .withCopyFileToContainer(MountableFile.forHostPath("../supabase/fechar-acesso-direto.sql"),
+                    "/docker-entrypoint-initdb.d/05-fechar-acesso-direto.sql");
 
     static {
         POSTGRES.start();
