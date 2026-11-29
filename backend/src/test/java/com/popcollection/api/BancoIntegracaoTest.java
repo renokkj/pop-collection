@@ -90,17 +90,40 @@ class BancoIntegracaoTest extends BancoDeTeste {
                 .hasStackTraceContaining("permission denied");
     }
 
-    /** Etapa 7: a chave do site (anon) e as contas logadas não leem nem chamam nada direto; só a API. */
+    /** A chave do site (anon) e as contas logadas não leem nem gravam nada direto; só a API. */
     @Test
     void siteNaoAcessaOBancoDireto() throws Exception {
+        confereQueOSiteNaoAcessa();
+    }
+
+    /** Rodar o schema.sql de novo (por exemplo, numa mudança de tabela) não pode reabrir o acesso direto. */
+    @Test
+    void rodarOSchemaDeNovoNaoReabreOAcesso() throws Exception {
+        try (Connection c = DriverManager.getConnection(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword())) {
+            c.createStatement().execute(java.nio.file.Files.readString(java.nio.file.Path.of("../supabase/schema.sql")));
+        }
+        confereQueOSiteNaoAcessa();
+    }
+
+    /** As funções que o site chamava antes da API foram apagadas: as regras agora ficam só no Java. */
+    @Test
+    void funcoesAntigasDoSiteNaoExistemMais() {
+        assertThat(jdbc.queryForObject("""
+                select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+                 where n.nspname = 'public' and p.proname in ('get_profile', 'profile_cards', 'profile_folders',
+                       'search_profiles', 'follow_list', 'photo_visible', 'clear_collection', 'scope_visible', 'card_in_binder')
+                """, Integer.class)).isZero();
+    }
+
+    private static void confereQueOSiteNaoAcessa() throws Exception {
         for (String papel : new String[] {"anon", "authenticated"}) {
             for (String comando : new String[] {
                     "select * from public.cards",
                     "select * from public.profiles",
                     "insert into public.follows (follower_id, following_id) values (gen_random_uuid(), gen_random_uuid())",
                     "select * from public.notifications",
-                    "select * from public.search_profiles('luna')",
-                    "select public.photo_visible('x/y.jpg')"}) {
+                    "update public.notifications set read_at = now()",
+                    "select * from public.stats"}) {
                 try (Connection c = DriverManager.getConnection(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword())) {
                     c.createStatement().execute("set role " + papel);
                     assertThatThrownBy(() -> c.createStatement().execute(comando))
@@ -115,12 +138,5 @@ class BancoIntegracaoTest extends BancoDeTeste {
             r.next();
             assertThat(r.getInt(1)).as("regras de fotos para o site").isZero();
         }
-    }
-
-    @Test
-    void flywayGuardaOHistoricoNoEsquemaApi() {
-        assertThat(jdbc.queryForObject(
-                "select count(*) from information_schema.tables where table_schema = 'api' and table_name = 'flyway_schema_history'",
-                Integer.class)).isEqualTo(1);
     }
 }

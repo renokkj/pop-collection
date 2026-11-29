@@ -22,8 +22,7 @@ import com.popcollection.api.profile.PerfilRespostas.Pessoa;
 
 /**
  * Consultas de perfis, seguidores e avisos, do ponto de vista de quem pergunta ({@code :eu}).
- * São as mesmas regras das funções get_profile, profile_cards, profile_folders, search_profiles e
- * follow_list do schema.sql, que usam auth.uid() e por isso não servem para a API.
+ * Quem visita só recebe foto, nome, grupo e pasta dos cards, e só da parte do perfil que está em "Todos".
  */
 @Repository
 public class PerfilConsultas {

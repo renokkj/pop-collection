@@ -9,7 +9,7 @@ import java.util.UUID;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
 
-/** Consultas sobre quem usa cada foto. As regras são as mesmas do photo_visible() do schema.sql. */
+/** Consultas sobre quem pode ver e quem usa cada foto. */
 @Repository
 public class FotoRepository {
 

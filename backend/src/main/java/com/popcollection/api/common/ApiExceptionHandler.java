@@ -3,13 +3,20 @@ package com.popcollection.api.common;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.TypeMismatchException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.ErrorResponse;
 
 import com.popcollection.api.foto.FotosIndisponiveis;
 
@@ -19,6 +26,8 @@ import com.popcollection.api.foto.FotosIndisponiveis;
  */
 @RestControllerAdvice
 public class ApiExceptionHandler {
+
+    private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     ProblemDetail handleValidation(MethodArgumentNotValidException ex) {
@@ -78,5 +87,34 @@ public class ApiExceptionHandler {
                 HttpStatus.CONFLICT, "O banco não aceitou esses dados.");
         problem.setTitle("Dados recusados");
         return problem;
+    }
+
+    /** Um valor do endereço no formato errado, por exemplo um id que não é um UUID. */
+    @ExceptionHandler(TypeMismatchException.class)
+    ProblemDetail handleTipoErrado(TypeMismatchException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.BAD_REQUEST, "Algum valor do pedido não está no formato certo.");
+        problem.setTitle("Dados inválidos");
+        return problem;
+    }
+
+    /**
+     * Qualquer outro erro. Os do próprio Spring (rota que não existe, método errado...) mantêm o código
+     * de sempre; os de login seguem para o Spring Security. O resto é um erro nosso: vai inteiro para o
+     * log, e o site recebe só uma mensagem em português, sem detalhes do código.
+     */
+    @ExceptionHandler(Exception.class)
+    ResponseEntity<ProblemDetail> handleInesperado(Exception ex) throws Exception {
+        if (ex instanceof AccessDeniedException || ex instanceof AuthenticationException) {
+            throw ex;
+        }
+        if (ex instanceof ErrorResponse erro) {
+            return ResponseEntity.status(erro.getStatusCode()).headers(erro.getHeaders()).body(erro.getBody());
+        }
+        log.error("Erro inesperado na API", ex);
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.INTERNAL_SERVER_ERROR, "Algo deu errado do nosso lado. Tente de novo em instantes.");
+        problem.setTitle("Erro no servidor");
+        return ResponseEntity.internalServerError().body(problem);
     }
 }

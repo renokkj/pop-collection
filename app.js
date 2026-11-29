@@ -17,7 +17,7 @@
   const sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
 
   // ---------- API Java (backend/) ----------
-  // Cards, grupos, pastas e o Financeiro passam pela API Java (backend/); login e fotos continuam no Supabase.
+  // Tudo passa pela API Java (backend/). O Supabase fica só com o login e com o envio do arquivo de cada foto.
   const API = String(cfg.API_URL || "").replace(/\/+$/, "");
   async function api(path, { method = "GET", body } = {}) {
     const { data } = await sb.auth.getSession();
@@ -37,11 +37,6 @@
       }
       return res.status === 204 ? null : await res.json();
     } finally { clearTimeout(timer); }
-  }
-  // mesmo formato de resposta do Supabase ({ data, error }), para as telas tratarem erro do mesmo jeito
-  async function db(method, path, body) {
-    try { return { data: await api(path, { method, body }), error: null }; }
-    catch (error) { return { data: null, error }; }
   }
 
   // ---------- estado ----------
@@ -213,7 +208,7 @@
     if (event === "PASSWORD_RECOVERY") { user = session?.user || null; show("resetView"); return; }
     const next = session?.user || null;
     if (next && (!user || user.id !== next.id)) { user = next; enterApp(); }
-    else if (!next) { user = null; profile = null; visit = null; myFollowing = null; notifRows = []; unreadN = 0; cards = []; setGroups([]); photoUrls = new Map(); saving = false; closeForm(); resetForm(); closeGroups(); setMode("login"); show("authView"); }
+    else if (!next) { user = null; profile = null; visit = null; myFollowing = null; notifRows = []; unreadN = 0; cards = []; setGroups([]); photoUrls = new Map(); photoExp.clear(); saving = false; closeForm(); resetForm(); closeGroups(); setMode("login"); show("authView"); }
   });
 
   // Antes do app: o perfil, pela API. Sem perfil (404), a pessoa cria o @username primeiro.
@@ -256,16 +251,35 @@
   async function signPhotos() {
     await signMore([...cards.map((c) => c.image_path), ...folders.map((f) => f.cover_path), profile && profile.avatar_path], 60 * 60 * 6);
   }
-  // fotos: a API escolhe o lugar de cada uma, diz quem pode ver e apaga as que sobram; o arquivo vai direto ao Storage
+  // fotos: a API escolhe o lugar de cada uma, diz quem pode ver e apaga as que sobram; o arquivo vai direto ao Storage.
+  // Cada link vale um tempo (secs); photoExp guarda quando ele vence, para pedir outro antes disso.
+  // Fotos que acabaram de ser enviadas usam a prévia do próprio aparelho, que não vence.
+  const photoExp = new Map(); // image_path -> quando o link vence (ms)
+  const RENEW_BEFORE = 10 * 60 * 1000; // pede um link novo 10 minutos antes de vencer
+  const fresh = (x) => photoUrls.has(x) && (!photoExp.has(x) || photoExp.get(x) - Date.now() > RENEW_BEFORE);
   async function signMore(paths, secs) {
-    const need = [...new Set(paths.filter((x) => x && !photoUrls.has(x)))];
+    const need = [...new Set(paths.filter((x) => x && !fresh(x)))];
+    let changed = false;
     for (let i = 0; i < need.length; i += 500) {
       try {
+        const until = Date.now() + secs * 1000;
         const r = await api("/api/fotos/links", { method: "POST", body: { paths: need.slice(i, i + 500), segundos: secs } });
-        Object.entries(r.links || {}).forEach(([path, url]) => photoUrls.set(path, url));
+        Object.entries(r.links || {}).forEach(([path, url]) => { photoUrls.set(path, url); photoExp.set(path, until); changed = true; });
       } catch (e) {}
     }
+    return changed;
   }
+  // com a aba aberta por horas, renova os links que estão para vencer (e desenha de novo com os novos)
+  async function renewPhotos() {
+    if (!user) return;
+    const soon = [...photoExp.keys()].filter((x) => !fresh(x));
+    const mine = soon.filter((x) => x.startsWith(user.id + "/"));
+    const others = soon.filter((x) => !x.startsWith(user.id + "/"));
+    const a = await signMore(mine, 60 * 60 * 6), b = await signMore(others, 60 * 60);
+    if (a || b) render();
+  }
+  setInterval(renewPhotos, 5 * 60 * 1000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) renewPhotos(); });
   async function uploadPhoto(tipo, blob) {
     const r = await api("/api/fotos/envio", { method: "POST", body: { tipo } });
     const { error } = await sb.storage.from(BUCKET).uploadToSignedUrl(r.path, r.token, blob, { contentType: "image/jpeg" });
@@ -561,9 +575,7 @@
     const uploaded = [];
     try {
       if (mode === "new") {
-        const { data, error } = await db("POST", "/api/grupos", { name: groupName, purchase_type: t, origin: o, ...fGroupFees.values(t, o) });
-        if (error) throw error;
-        created = data;
+        created = await api("/api/grupos", { method: "POST", body: { name: groupName, purchase_type: t, origin: o, ...fGroupFees.values(t, o) } });
       }
       const g = created || (mode ? groupsById.get(mode) : null);
       const folder_id = await fFolder.value();
@@ -598,8 +610,7 @@
         if (acq) Object.assign(v, { kind: "compra", arrived: false, arrived_at: null, in_binder: true },
           gift ? {} : { paid_price: false, paid_shipping: false, paid_shipping_to_gom: false, paid_tax: false });
         const wasStage = stage(target);
-        const { data, error } = await db("PATCH", "/api/cards/" + target.id, v);
-        if (error) throw error;
+        const data = await api("/api/cards/" + target.id, { method: "PATCH", body: v });
         if (created) addGroupLocal(created);
         Object.assign(target, data);
         const backToPay = wasStage === "arr" && stage(target) === "pay";
@@ -615,8 +626,7 @@
         if (g && !gift) { v.purchase_type = g.purchase_type; v.origin = g.origin; }
         return v;
       });
-      const { data, error } = await db("POST", "/api/cards/lote", rows);
-      if (error) throw error;
+      const data = await api("/api/cards/lote", { method: "POST", body: rows });
       if (created) addGroupLocal(created);
       entries.forEach(keepPreview);
       cards.unshift(...data);
@@ -628,7 +638,7 @@
       signPhotos().then(render);
     } catch (err) {
       dropPhotos(uploaded);
-      if (created) db("DELETE", "/api/grupos/" + created.id);
+      if (created) api("/api/grupos/" + created.id, { method: "DELETE" }).catch(() => {});
       toast("Não foi possível salvar. Tente de novo.");
     } finally {
       saving = false;
@@ -810,20 +820,15 @@
     try {
       let g;
       if (gEditing) {
-        const { data, error } = await db("PATCH", "/api/grupos/" + gEditing.id, values);
-        if (error) throw error;
-        g = Object.assign(gEditing, data);
+        g = Object.assign(gEditing, await api("/api/grupos/" + gEditing.id, { method: "PATCH", body: values }));
       } else {
-        const { data, error } = await db("POST", "/api/grupos", values);
-        if (error) throw error;
-        g = data; addGroupLocal(g);
+        g = await api("/api/grupos", { method: "POST", body: values }); addGroupLocal(g);
       }
       const add = cards.filter((c) => gMembers.has(c.id) && !c.group_id); // nunca tira um card de outro pedido
       const rem = cards.filter((c) => c.group_id === g.id && !gMembers.has(c.id));
       if (add.length || rem.length) {
         const ids = cards.filter((c) => (c.group_id === g.id && gMembers.has(c.id)) || add.includes(c)).map((c) => c.id);
-        const { error } = await db("PUT", `/api/grupos/${g.id}/cards`, { ids });
-        if (error) throw error;
+        await api(`/api/grupos/${g.id}/cards`, { method: "PUT", body: { ids } });
         add.forEach((c) => (c.group_id = g.id));
         rem.forEach((c) => (c.group_id = null));
       }
@@ -848,9 +853,9 @@
   });
   async function deleteGroup(g) {
     setGroupBusy(true);
-    const { error } = await db("DELETE", "/api/grupos/" + g.id);
-    setGroupBusy(false);
-    if (error) { toast("Não foi possível excluir o grupo."); return; }
+    try { await api("/api/grupos/" + g.id, { method: "DELETE" }); }
+    catch (err) { toast("Não foi possível excluir o grupo."); return; }
+    finally { setGroupBusy(false); }
     cards.forEach((c) => { if (c.group_id === g.id) c.group_id = null; });
     setGroups(groups.filter((x) => x.id !== g.id));
     toast("Grupo excluído. Os cards continuam cadastrados.");
@@ -963,10 +968,11 @@
     busy.add(c.id);
     const before = { ...c };
     Object.assign(c, changes); render();
-    const { error } = await db("PATCH", "/api/cards/" + c.id, changes);
+    try {
+      await api("/api/cards/" + c.id, { method: "PATCH", body: changes });
+      if (msg) toast(msg);
+    } catch (err) { Object.assign(c, before); toast("Não foi possível atualizar. Tente de novo."); }
     busy.delete(c.id);
-    if (error) { Object.assign(c, before); toast("Não foi possível atualizar. Tente de novo."); }
-    else if (msg) toast(msg);
     render();
   }
   // muda vários cards de uma vez (ex.: "Todos chegaram")
@@ -977,10 +983,11 @@
     ids.forEach((id) => busy.add(id));
     const before = sel.map((c) => ({ ...c }));
     sel.forEach((c) => Object.assign(c, changes)); render();
-    const { error } = await db("PATCH", "/api/cards", { ids, alteracao: changes });
+    try {
+      await api("/api/cards", { method: "PATCH", body: { ids, alteracao: changes } });
+      if (msg) toast(msg);
+    } catch (err) { sel.forEach((c, i) => Object.assign(c, before[i])); toast("Não foi possível atualizar. Tente de novo."); }
     ids.forEach((id) => busy.delete(id));
-    if (error) { sel.forEach((c, i) => Object.assign(c, before[i])); toast("Não foi possível atualizar. Tente de novo."); }
-    else if (msg) toast(msg);
     render();
   }
   // fretes e taxa do pedido: marcar como pago vale para todos os cards dele
@@ -991,18 +998,17 @@
     const before = { ...g };
     const wasPay = members(g).filter((c) => stage(c) === "pay");
     Object.assign(g, changes); render();
-    const { error } = await db("PATCH", "/api/grupos/" + g.id, changes);
-    busy.delete(key);
-    if (error) { Object.assign(g, before); toast("Não foi possível atualizar. Tente de novo."); }
-    else {
+    try {
+      await api("/api/grupos/" + g.id, { method: "PATCH", body: changes });
       const moved = wasPay.filter((c) => stage(c) === "arr").length;
       if (moved) toast(`Tudo pago! ${moved === 1 ? "1 card foi" : moved + " cards foram"} para Chegada.`);
-    }
+    } catch (err) { Object.assign(g, before); toast("Não foi possível atualizar. Tente de novo."); }
+    busy.delete(key);
     render();
   }
   async function removeCard(c) {
-    const { error } = await db("DELETE", "/api/cards/" + c.id);
-    if (error) { toast("Não foi possível apagar."); return; }
+    try { await api("/api/cards/" + c.id, { method: "DELETE" }); }
+    catch (err) { toast("Não foi possível apagar."); return; }
     cards = cards.filter((x) => x.id !== c.id);
     if (editing && editing.id === c.id) { resetForm(); closeForm(); }
     toast("Card apagado.");
@@ -1030,10 +1036,9 @@
   let selecting = false;
   const selected = new Set();
 
-  async function createFolder(name, scope) {
+  async function createFolder(name, scope, cover_path = null) {
     const position = scopeFolders(scope).reduce((m, f) => Math.max(m, f.position || 0), 0) + 1;
-    const { data, error } = await db("POST", "/api/pastas", { name, scope, position });
-    if (error) throw error;
+    const data = await api("/api/pastas", { method: "POST", body: { name, scope, position, cover_path } });
     folders.push(data);
     return data;
   }
@@ -1185,17 +1190,14 @@
         const e = bdEntries[0], c = bdEditing;
         const v = { name: e.name.value.trim(), artist: artistName(e.artist.value), folder_id };
         if (e.path) v.image_path = e.path;
-        const { data, error } = await db("PATCH", "/api/cards/" + c.id, v);
-        if (error) throw error;
-        Object.assign(c, data); keep(e);
+        Object.assign(c, await api("/api/cards/" + c.id, { method: "PATCH", body: v })); keep(e);
         toast("Alterações salvas.");
       } else {
         const now = new Date().toISOString();
         const wish = bdScope === "wishlist";
         const rows = bdEntries.map((e) => ({ kind: bdScope, name: e.name.value.trim(), artist: artistName(e.artist.value), image_path: e.path, folder_id, purchased_on: null,
           ...(wish ? { arrived: false, arrived_at: null, wished_at: now } : { arrived: true, arrived_at: now }) }));
-        const { data, error } = await db("POST", "/api/cards/lote", rows);
-        if (error) throw error;
+        const data = await api("/api/cards/lote", { method: "POST", body: rows });
         bdEntries.forEach(keep);
         cards.unshift(...data);
         const f = folderById(folder_id);
@@ -1266,13 +1268,11 @@
         cover = path;
       }
       if (fdEditing) {
-        const { data, error } = await db("PATCH", "/api/pastas/" + fdEditing.id, { name, cover_path: cover });
-        if (error) throw error;
-        Object.assign(fdEditing, data);
+        Object.assign(fdEditing, await api("/api/pastas/" + fdEditing.id, { method: "PATCH", body: { name, cover_path: cover } }));
         toast("Pasta salva.");
       } else {
-        const f = await createFolder(name, fdScope);
-        if (cover) { await db("PATCH", "/api/pastas/" + f.id, { cover_path: cover }); f.cover_path = cover; }
+        // a capa vai junto na criação: se a API recusar, nada fica pela metade
+        const f = await createFolder(name, fdScope, cover || null);
         bFolder = f.id;
         toast(`Pasta "${name}" criada. Use Selecionar para colocar cards nela.`);
       }
@@ -1292,9 +1292,9 @@
   });
   async function deleteFolder(f) {
     fdSaving = true;
-    const { error } = await db("DELETE", "/api/pastas/" + f.id);
-    fdSaving = false;
-    if (error) { toast("Não foi possível excluir a pasta."); return; }
+    try { await api("/api/pastas/" + f.id, { method: "DELETE" }); }
+    catch (err) { toast("Não foi possível excluir a pasta."); return; }
+    finally { fdSaving = false; }
     cards.forEach((c) => { if (c.folder_id === f.id) c.folder_id = null; });
     folders = folders.filter((x) => x.id !== f.id);
     if (bFolder === f.id) bFolder = "all";
@@ -1532,9 +1532,9 @@
       set("Conferindo…", "");
       const my = ++seq;
       timer = setTimeout(async () => {
-        const { data, error } = await db("GET", "/api/perfil/disponivel?username=" + encodeURIComponent(u));
+        const data = await api("/api/perfil/disponivel?username=" + encodeURIComponent(u)).catch(() => null);
         if (my !== seq) return;
-        if (error) return set("Não consegui conferir agora. Tente de novo.", "err");
+        if (!data) return set("Não consegui conferir agora. Tente de novo.", "err");
         if (!data.disponivel) return set(`@${u} já está em uso.`, "err");
         state.ok = true; set(`@${u} está livre.`, "ok");
       }, 350);
@@ -1583,13 +1583,13 @@
     const bad = u ? userProblem(u) : "Escolha um nome de usuário.";
     if (bad) { authMsg(bad, "err", "psMsg"); return $("psUser").focus(); }
     const btn = $("psSubmit"); btn.disabled = true; authMsg("", "err", "psMsg");
-    const { data, error } = await db("POST", "/api/perfil", {
-      username: u, display_name: name,
-      binder_visibility: radio("psBinder") || "todos", wishlist_visibility: radio("psWish") || "todos",
-    });
-    btn.disabled = false;
-    if (error) return authMsg(saveError(error), "err", "psMsg");
-    profile = data;
+    try {
+      profile = await api("/api/perfil", { method: "POST", body: {
+        username: u, display_name: name,
+        binder_visibility: radio("psBinder") || "todos", wishlist_visibility: radio("psWish") || "todos",
+      } });
+    } catch (err) { return authMsg(saveError(err), "err", "psMsg"); }
+    finally { btn.disabled = false; }
     followN = { seguidores: 0, seguindo: 0 }; loadNotifs();
     toast("Perfil criado!");
     show("appView");
@@ -1602,7 +1602,7 @@
   function renderPerfil() {
     const p = profile;
     if (!p) {
-      $("prof").replaceChildren(el("div", { class: "empty" }, el("strong", { text: "Perfil indisponível" }), el("span", { text: "Rode o arquivo supabase/schema.sql no Supabase e recarregue a página." })));
+      $("prof").replaceChildren(el("div", { class: "empty" }, el("strong", { text: "Perfil indisponível" }), el("span", { text: "Não consegui carregar seu perfil agora. Confira a conexão e recarregue a página." })));
       $("pRows").replaceChildren();
       return;
     }
@@ -1668,8 +1668,7 @@
   let myFollowing = null; // quem você segue (para "Quem você segue" na pesquisa)
   async function loadMyFollowing() {
     myFollowing = [];
-    const { data } = await db("GET", `/api/perfis/${user.id}/seguindo`);
-    myFollowing = data || [];
+    myFollowing = (await api(`/api/perfis/${user.id}/seguindo`).catch(() => null)) || [];
     await signMore(myFollowing.map((x) => x.avatar_path), 60 * 60);
     if (sec === "busca") renderBusca();
   }
@@ -1689,9 +1688,9 @@
       if (b.disabled) return;
       const was = !!p.i_follow;
       b.disabled = true; p.i_follow = !was; paint();
-      const { error } = await db(was ? "DELETE" : "PUT", "/api/seguindo/" + p.id);
-      b.disabled = false;
-      if (error) { p.i_follow = was; paint(); toast("Não deu certo. Tente de novo."); return; }
+      try { await api("/api/seguindo/" + p.id, { method: was ? "DELETE" : "PUT" }); }
+      catch (err) { p.i_follow = was; paint(); toast("Não deu certo. Tente de novo."); return; }
+      finally { b.disabled = false; }
       followN.seguindo = Math.max(0, followN.seguindo + (was ? -1 : 1));
       myFollowing = null;
       [visit && visit.p, ...(sState.list || []), ...listRows, ...notifRows].forEach((x) => { if (x && x !== p && x.id === p.id) x.i_follow = p.i_follow; });
@@ -1711,8 +1710,8 @@
     $("ldBody").replaceChildren(el("div", { class: "people-msg", text: "Carregando…" }));
     listRows = [];
     if (!ldlg.open) ldlg.showModal();
-    const { data, error } = await db("GET", `/api/perfis/${p.id}/${kind}`);
-    if (error) return $("ldBody").replaceChildren(el("div", { class: "people-msg", text: "Não consegui carregar a lista agora." }));
+    const data = await api(`/api/perfis/${p.id}/${kind}`).catch(() => null);
+    if (!data) return $("ldBody").replaceChildren(el("div", { class: "people-msg", text: "Não consegui carregar a lista agora." }));
     listRows = data || [];
     await signMore(listRows.map((x) => x.avatar_path), 60 * 60);
     $("ldBody").replaceChildren(listRows.length
@@ -1728,8 +1727,8 @@
   let notifRows = [], unreadN = 0;
   async function loadNotifs() {
     const me = user;
-    const { data, error } = await db("GET", "/api/avisos");
-    if (user !== me || error) return;
+    const data = await api("/api/avisos").catch(() => null);
+    if (user !== me || !data) return;
     // cada aviso já vem com quem seguiu ("de") e se você segue essa pessoa de volta
     notifRows = (data || []).map((n) => ({ ...n.de, n, follows_me: true }));
     unreadN = notifRows.filter((x) => !x.n.read_at).length;
@@ -1759,7 +1758,7 @@
       const now = new Date().toISOString();
       unread.forEach((x) => (x.n.read_at = now));
       unreadN = 0; renderMe();
-      await db("POST", "/api/avisos/lidos");
+      await api("/api/avisos/lidos", { method: "POST" }).catch(() => {});
     }
   }
   $("ndClose").addEventListener("click", () => ndlg.close());
@@ -1784,11 +1783,11 @@
     if (!sState.busy) return;
     const my = ++sSeq;
     sTimer = setTimeout(async () => {
-      const { data, error } = await db("GET", "/api/perfis?busca=" + encodeURIComponent(q));
+      const data = await api("/api/perfis?busca=" + encodeURIComponent(q)).catch(() => null);
       if (my !== sSeq) return;
-      if (!error) await signMore((data || []).map((p) => p.avatar_path), 60 * 60);
+      if (data) await signMore(data.map((p) => p.avatar_path), 60 * 60);
       if (my !== sSeq) return;
-      sState = { q, list: error ? [] : (data || []).filter((p) => !profile || p.id !== profile.id), busy: false, error: !!error };
+      sState = { q, list: data ? data.filter((p) => !profile || p.id !== profile.id) : [], busy: false, error: !data };
       renderBusca();
     }, 250);
   });
@@ -1823,9 +1822,9 @@
     if (visit && visit.username === username) { visit.scope = scope; visit.folder = "all"; return; }
     const v = visit = { username, scope, loading: true, missing: false, p: null, cards: { binder: [], wishlist: [] }, folders: { binder: [], wishlist: [] }, folder: "all" };
     // uma chamada só: cabeçalho e, se estiverem visíveis, Binder e Wishlist
-    const { data, error } = await db("GET", "/api/perfis/" + encodeURIComponent(username));
+    const data = await api("/api/perfis/" + encodeURIComponent(username)).catch(() => null);
     if (visit !== v) return;
-    const p = !error && data && data.perfil;
+    const p = data && data.perfil;
     if (!p) { v.loading = false; v.missing = true; return render(); }
     if (p.is_me) { visit = null; location.replace("#" + (scope || "perfil")); return; }
     v.p = p;
@@ -2001,11 +2000,10 @@
         path = uploaded;
       } else if (pePhoto === null) path = null;
       // a API apaga a foto antiga do Storage depois de salvar
-      const { data, error } = await db("PATCH", "/api/perfil", {
+      const data = await api("/api/perfil", { method: "PATCH", body: {
         display_name: name, username: u, favorite_groups: peGroups, avatar_path: path,
         binder_visibility: radio("peBinder") || "todos", wishlist_visibility: radio("peWish") || "todos",
-      });
-      if (error) throw error;
+      } });
       if (uploaded && pePreview) photoUrls.set(uploaded, pePreview), (pePreview = null);
       profile = data;
       peSaving = false; $("peSubmit").disabled = false;

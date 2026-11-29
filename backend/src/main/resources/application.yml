@@ -18,11 +18,6 @@ spring:
     hibernate:
       # a API nunca cria nem altera tabelas sozinha: só confere se o código bate com o banco
       ddl-auto: validate
-  flyway:
-    # o histórico de mudanças fica no esquema "api", separado das tabelas do app
-    schemas: api
-    default-schema: api
-    create-schemas: false
 
 server:
   # a hospedagem (Render) informa a porta pela variável PORT

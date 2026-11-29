@@ -167,7 +167,7 @@ Detalhes da API, das rotas e dos testes em [`backend/README.md`](backend/README.
 | Parte | Tecnologia |
 | --- | --- |
 | Site | HTML, CSS e JavaScript puros, sem etapa de build; fontes Quicksand e Nunito (Google Fonts) |
-| API | Java 21, Spring Boot 4 (Web MVC, Security com OAuth2 Resource Server, Data JPA, Flyway), springdoc-openapi |
+| API | Java 21, Spring Boot 4 (Web MVC, Security com OAuth2 Resource Server, Data JPA), springdoc-openapi |
 | Testes | JUnit 5, MockMvc e Testcontainers (PostgreSQL de verdade em Docker), com testes no navegador usando Playwright |
 | Hospedagem | Site no GitHub Pages; API no Render (Docker, plano gratuito) |
 | Contas, banco e fotos | [Supabase](https://supabase.com) (Auth, PostgreSQL e Storage), na região São Paulo |
@@ -176,9 +176,8 @@ Detalhes da API, das rotas e dos testes em [`backend/README.md`](backend/README.
 
 O banco fica no Supabase (PostgreSQL). Para montar do zero, rode no SQL Editor, nesta ordem:
 
-1. [`supabase/schema.sql`](supabase/schema.sql): tabelas, regras e bucket de fotos (pode ser rodado de novo sem apagar dados).
+1. [`supabase/schema.sql`](supabase/schema.sql): tabelas, segurança e bucket de fotos. Ele já tira o acesso direto do site, para que tudo passe pela API, e pode ser rodado de novo sem apagar dados nem reabrir esse acesso.
 2. [`supabase/api-usuario-pop_api.sql`](supabase/api-usuario-pop_api.sql): o usuário `pop_api` da API.
-3. [`supabase/fechar-acesso-direto.sql`](supabase/fechar-acesso-direto.sql): tira o acesso direto do site, para que tudo passe pela API.
 
 | Tabela | O que guarda |
 | --- | --- |

@@ -2,10 +2,9 @@
 -- Rode UMA vez no SQL Editor do Supabase, depois de trocar a senha logo abaixo.
 -- O que este arquivo faz:
 --   1) cria o usuário "pop_api", que a API usa para entrar no banco (não é o usuário "postgres");
---   2) deixa a API ler e gravar SÓ as tabelas do app, e nada de auth (contas) ou storage (fotos);
---   3) cria o esquema "api", onde o Flyway guarda o histórico de mudanças do banco feitas pela API.
--- As regras de hoje (RLS) continuam valendo para o site. Para a API, quem confere o dono de cada
--- card é o código Java, por isso as regras abaixo liberam as tabelas só para o pop_api.
+--   2) deixa a API ler e gravar SÓ as tabelas do app, e nada de auth (contas) ou storage (fotos).
+-- Quem confere o dono de cada card é o código Java, por isso as regras abaixo liberam as tabelas
+-- só para o pop_api. O site não tem acesso direto a nenhuma tabela (ver o schema.sql).
 -- Pode rodar de novo sem problema: na segunda vez ele só atualiza a senha e as permissões.
 
 do $$
@@ -48,9 +47,5 @@ create policy "api: acesso pela API" on public.follows for all to pop_api using 
 drop policy if exists "api: acesso pela API" on public.notifications;
 create policy "api: acesso pela API" on public.notifications for all to pop_api using (true) with check (true);
 
--- 3) Esquema da API (histórico do Flyway). O dono continua sendo o postgres; o pop_api só usa e cria tabelas nele.
-create schema if not exists api;
-grant usage, create on schema api to pop_api;
-
--- 4) Limite de conexões, para caber no plano gratuito do Supabase
+-- 3) Limite de conexões, para caber no plano gratuito do Supabase
 alter role pop_api connection limit 5;
