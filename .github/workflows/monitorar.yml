@@ -1,0 +1,78 @@
+# Monitora o Pop Collection a cada 10 minutos, de graça, e avisa por e-mail se algo cair.
+# 1) Mantém a API do Render acordada: no plano gratuito ela dorme depois de 15 minutos sem uso
+#    e leva quase um minuto para acordar. Um serviço ligado o mês todo usa ~744 das 750 horas grátis.
+# 2) Confere a API (com o banco) e o site. Se algum não responder, abre uma issue "Fora do ar",
+#    e o GitHub manda um e-mail para quem acompanha o repositório. Quando volta, comenta e fecha a issue.
+#    Uma issue por queda: nada de um e-mail a cada 10 minutos.
+# Obs.: o GitHub pode atrasar agendamentos em alguns minutos e pausa os de repositórios sem nenhuma
+# atividade por 60 dias (ele avisa por e-mail antes).
+name: Monitorar o app
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+concurrency:
+  group: monitorar
+  cancel-in-progress: false
+
+jobs:
+  conferir:
+    name: Conferir a API e o site
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      API: https://pop-collection-api.onrender.com
+      SITE: https://renokkj.github.io/pop-collection/
+      TITULO: "Fora do ar: o Pop Collection parou de responder"
+    steps:
+      - name: Chamar a API e o site
+        id: conferir
+        run: |
+          problemas=""
+          # /actuator/health também confere o banco; a API pode estar acordando, então tenta por até ~4 minutos
+          if ! saude=$(curl --fail --silent --show-error --max-time 120 --retry 2 --retry-delay 20 --retry-all-errors "$API/actuator/health" 2>&1) \
+             || ! grep -q '"status":"UP"' <<< "$saude"; then
+            problemas+="- **API** ($API/actuator/health): \`$(tail -n 1 <<< "$saude" | head -c 300)\`"$'\n'
+          fi
+          if ! erro=$(curl --fail --silent --show-error --output /dev/null --max-time 30 --retry 2 --retry-delay 10 --retry-all-errors "$SITE" 2>&1); then
+            problemas+="- **Site** ($SITE): \`$(tail -n 1 <<< "$erro" | head -c 300)\`"$'\n'
+          fi
+          echo "$problemas" > problemas.md
+          if [ -n "$problemas" ]; then echo "fora=true" >> "$GITHUB_OUTPUT"; cat problemas.md; else echo "fora=false" >> "$GITHUB_OUTPUT"; echo "Tudo no ar."; fi
+
+      - name: Abrir ou atualizar o aviso
+        if: steps.conferir.outputs.fora == 'true'
+        run: |
+          aberta=$(gh issue list --state open --limit 100 --json number,title --jq '[.[] | select(.title == env.TITULO)][0].number // empty')
+          if [ -z "$aberta" ]; then
+            {
+              echo "O monitoramento não conseguiu falar com o app em $(TZ=America/Sao_Paulo date '+%d/%m/%Y às %H:%M') (horário de Brasília)."
+              echo
+              cat problemas.md
+              echo
+              echo "**O que olhar:**"
+              echo "- API: painel do Render, serviço pop-collection-api → Logs e Events."
+              echo "- Banco: painel do Supabase → o projeto pode ter sido pausado por falta de uso."
+              echo "- Site: Settings → Pages do repositório."
+              echo
+              echo "Esta issue fecha sozinha quando tudo voltar a responder. Execução: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            } > corpo.md
+            gh issue create --title "$TITULO" --body-file corpo.md --assignee "$GITHUB_REPOSITORY_OWNER" \
+              || gh issue create --title "$TITULO" --body-file corpo.md
+          else
+            echo "O aviso #$aberta já está aberto; nada de e-mail repetido."
+          fi
+
+      - name: Fechar o aviso quando voltar
+        if: steps.conferir.outputs.fora == 'false'
+        run: |
+          for n in $(gh issue list --state open --limit 100 --json number,title --jq '.[] | select(.title == env.TITULO) | .number'); do
+            gh issue close "$n" --comment "Voltou: a API e o site responderam em $(TZ=America/Sao_Paulo date '+%d/%m/%Y às %H:%M') (horário de Brasília)."
+          done
