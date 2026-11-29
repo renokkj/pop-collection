@@ -109,7 +109,26 @@ ndlg.addEventListener("close", () => { if (estado.sec === "perfil") render(); })
 document.addEventListener("visibilitychange", () => { if (!document.hidden && estado.user && estado.profile) loadNotifs(); });
 
 // ---------- Colecionadores (pesquisa) ----------
-let sTimer = null, sSeq = 0, sState = { q: "", list: null, busy: false, error: false };
+// a API devolve a pesquisa de 20 em 20 (tem_mais diz se há outra página)
+let sTimer = null, sSeq = 0, sState = { q: "", list: null, busy: false, error: false, page: 0, more: false, loadingMore: false };
+async function searchPage(q, page) {
+  const data = await api(`/api/perfis?busca=${encodeURIComponent(q)}&pagina=${page}`).catch(() => null);
+  if (!data) return null;
+  const itens = Array.isArray(data) ? data : data.itens || []; // Array: API antiga, sem páginas
+  await signMore(itens.map((p) => p.avatar_path), 60 * 60);
+  return { itens: itens.filter((p) => !estado.profile || p.id !== estado.profile.id), more: !Array.isArray(data) && !!data.tem_mais };
+}
+async function searchMore() {
+  if (sState.loadingMore || !sState.more) return;
+  const my = sSeq, st = sState;
+  st.loadingMore = true; renderBusca();
+  const r = await searchPage(st.q, st.page + 1);
+  if (my !== sSeq || st !== sState) return;
+  st.loadingMore = false;
+  if (r) { const seen = new Set(st.list.map((p) => p.id)); st.list.push(...r.itens.filter((p) => !seen.has(p.id))); st.page += 1; st.more = r.more; }
+  else toast("Não consegui carregar mais agora. Tente de novo.");
+  renderBusca();
+}
 const personRow = (p, extra) => {
   const av = el("span", { class: "avatar" }); avatar(av, p);
   return el("div", { class: "person" },
@@ -120,16 +139,14 @@ const personRow = (p, extra) => {
 $("sQuery").addEventListener("input", () => {
   clearTimeout(sTimer);
   const q = $("sQuery").value.trim();
-  sState = { q, list: null, busy: q.replace(/^@+/, "").length >= 2, error: false };
+  const my = ++sSeq;
+  sState = { q, list: null, busy: q.replace(/^@+/, "").length >= 2, error: false, page: 0, more: false, loadingMore: false };
   renderBusca();
   if (!sState.busy) return;
-  const my = ++sSeq;
   sTimer = setTimeout(async () => {
-    const data = await api("/api/perfis?busca=" + encodeURIComponent(q)).catch(() => null);
+    const r = await searchPage(q, 0);
     if (my !== sSeq) return;
-    if (data) await signMore(data.map((p) => p.avatar_path), 60 * 60);
-    if (my !== sSeq) return;
-    sState = { q, list: data ? data.filter((p) => !estado.profile || p.id !== estado.profile.id) : [], busy: false, error: !data };
+    sState = { q, list: r ? r.itens : [], busy: false, error: !r, page: 0, more: !!(r && r.more), loadingMore: false };
     renderBusca();
   }, 250);
 });
@@ -153,6 +170,8 @@ export function renderBusca() {
     box.replaceChildren(el("div", { class: "people" }, ...list.map((p) => {
       const g = (p.favorite_groups || []).find((x) => norm(x).startsWith(nq));
       return personRow(p, g && !norm(p.username).includes(nq) && !norm(p.display_name).includes(nq) ? `@${p.username} · curte ${g}` : null);
-    })));
+    })), ...(sState.more ? [el("div", { class: "form-btns people-more" },
+      el("button", { class: "btn-ghost", type: "button", id: "sMore", disabled: sState.loadingMore, onclick: searchMore,
+        text: sState.loadingMore ? "Carregando…" : "Ver mais colecionadores" }))] : []));
   }
 }

@@ -1,6 +1,6 @@
 // Fluxos principais do site, do clique até o banco: site de verdade + API de verdade + PostgreSQL.
 // Só o Supabase (login e Storage das fotos) é de mentira; veja servidor.mjs.
-import { test, expect, entrarComContaNova, irPara, novo, prepararPagina, FOTO } from "./ajuda.mjs";
+import { test, expect, entrarComContaNova, irPara, novo, prepararPagina, sql, FOTO } from "./ajuda.mjs";
 
 test("registrar uma compra e ver os totais", async ({ page }) => {
   await entrarComContaNova(page, "Luna");
@@ -113,4 +113,35 @@ test("seguir outra colecionadora e ela receber o aviso", async ({ page, browser 
   await expect(jiwooPage.locator("#ndBody").getByRole("button", { name: "Deixar de seguir @" + luna.username })).toBeVisible();
   expect(errosJiwoo).toEqual([]);
   await ctx.close();
+});
+
+test("pesquisa e perfil grandes chegam em partes", async ({ page, browser }) => {
+  // 130 cards no Binder da Jiwoo (a API manda 120 de cada vez)
+  const ctx = await browser.newContext({ locale: "pt-BR" });
+  const jiwooPage = await ctx.newPage();
+  await prepararPagina(jiwooPage);
+  const jiwoo = await entrarComContaNova(jiwooPage, "Jiwoo");
+  await ctx.close();
+  sql(`insert into public.cards (user_id, name, kind, arrived, in_binder, price, arrived_at)
+       select p.id, 'Card ' || lpad(i::text, 3, '0'), 'binder', true, true, 0, now() - i * interval '1 minute'
+         from public.profiles p, generate_series(1, 130) i where p.username = '${jiwoo.username}'`);
+  // 25 colecionadores com o mesmo começo de @ (a pesquisa mostra 20 de cada vez)
+  const prefixo = "zz" + Date.now().toString(36).slice(-6);
+  sql(`with novos as (select gen_random_uuid() as id, i from generate_series(1, 25) i),
+            contas as (insert into auth.users (id, email) select id, '${prefixo}' || i || '@teste.com' from novos returning id)
+       insert into public.profiles (id, username, display_name)
+       select id, '${prefixo}' || lpad(i::text, 2, '0'), 'Pessoa ' || i from novos`);
+
+  await entrarComContaNova(page, "Luna");
+  await irPara(page, "busca");
+  await page.locator("#sQuery").fill(prefixo);
+  const pessoas = page.locator("#sResults .person");
+  await expect(pessoas).toHaveCount(20);
+  await page.getByRole("button", { name: "Ver mais colecionadores" }).click();
+  await expect(pessoas).toHaveCount(25);
+  await expect(page.getByRole("button", { name: "Ver mais colecionadores" })).toHaveCount(0);
+
+  await irPara(page, `@${jiwoo.username}/binder`);
+  await expect(page.locator("#vGrid").getByRole("button", { name: "Card 001" })).toBeVisible();
+  await expect(page.locator("#vGrid").getByRole("button", { name: /^Card \d+$/ })).toHaveCount(130);
 });

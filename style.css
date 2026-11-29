@@ -875,3 +875,4 @@ dialog.sheet::backdrop { background: rgba(40, 18, 90, .35); -webkit-backdrop-fil
   .row.ghead .actions { top: 8px; right: 8px; }
   .gopen { padding: 4px 10px; font-size: .78rem; }
 }
+.people-more { justify-content: center; margin-top: 14px; }

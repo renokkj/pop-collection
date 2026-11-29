@@ -31,6 +31,19 @@ export async function openVisit(username, scope) {
   if (estado.visit !== v) return;
   v.loading = false;
   render();
+  // coleções grandes vêm em partes: a primeira já está na tela, o resto chega em seguida
+  for (const sc of ["binder", "wishlist"]) if (data[sc] && data[sc].tem_mais) await loadMoreCards(v, sc);
+}
+async function loadMoreCards(v, sc) {
+  for (let page = 1; page < 500; page++) {
+    const r = await api(`/api/perfis/${encodeURIComponent(v.username)}/cards?parte=${sc}&pagina=${page}`).catch(() => null);
+    if (estado.visit !== v || !r) return;
+    await signMore(r.itens.map((c) => c.image_path), 60 * 60);
+    if (estado.visit !== v) return;
+    v.cards[sc] = [...v.cards[sc], ...r.itens];
+    render();
+    if (!r.tem_mais) return;
+  }
 }
 // card de outra pessoa: só a foto ampliada, o nome e o grupo
 function openVisitCard(c) {

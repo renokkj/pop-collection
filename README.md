@@ -162,6 +162,7 @@ flowchart LR
 - **Regras na API:** cadastro e edição de cards, grupos e pastas com validação campo a campo, cálculo do Financeiro, perfis, seguidores e avisos, e quem pode ver cada foto.
 - **Banco:** a API entra como `pop_api`, um usuário que só lê e grava as tabelas do app. O site não tem acesso direto a nenhuma tabela ou função.
 - **Fotos:** o bucket é privado. A API escolhe o caminho de cada foto e entrega links que valem por pouco tempo; o arquivo vai do site direto ao Storage, sem passar pela API.
+- **Páginas e cache:** a pesquisa de colecionadores e o Binder e a Wishlist de outras pessoas chegam em partes, e cada leitura da API sai com uma ETag: se nada mudou, o navegador usa a cópia que já tem (resposta 304, sem corpo).
 - **Sempre gratuito:** Supabase, Render e GitHub Pages nos planos grátis. Um agendamento do GitHub Actions chama a API e o site a cada 10 minutos: mantém a API acordada e, se algo cair, abre uma issue "Fora do ar", que chega por e-mail.
 
 Detalhes da API, das rotas e dos testes em [`backend/README.md`](backend/README.md). A documentação interativa (Swagger) fica em https://pop-collection-api.onrender.com/swagger-ui.html.

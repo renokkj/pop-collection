@@ -1,4 +1,5 @@
 // Peças comuns dos testes: abrir o site sem internet externa e entrar com uma conta nova.
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { test as base, expect } from "@playwright/test";
@@ -61,6 +62,12 @@ export async function novo(page, opcao) {
   // no celular, dentro de Compras, Binder ou Wishlist o botão já abre o cadastro daquela seção
   await page.locator("#fabMain").click();
   if (await page.locator("#fabMenu").isVisible()) await page.locator(`#fabMenu [data-add=${opcao}]`).click();
+}
+
+/** Roda um comando no banco dos testes (para criar muitos dados de uma vez) e devolve o resultado. */
+export function sql(comando) {
+  const env = { PGHOST: "127.0.0.1", PGPORT: "5432", PGUSER: "postgres", PGPASSWORD: "postgres", PGDATABASE: "pop", ...process.env };
+  return execFileSync("psql", ["-v", "ON_ERROR_STOP=1", "-qtA", "-c", comando], { env }).toString().trim();
 }
 
 /** Uma imagem PNG pequena para as fotos dos cards. */
