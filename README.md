@@ -8,6 +8,9 @@ Controle as compras, os pagamentos e a chegada dos seus photocards, monte o Bind
 
 [![Abrir o app](https://img.shields.io/badge/abrir_o_app-5b3fd6?style=for-the-badge)](https://renokkj.github.io/pop-collection/)
 
+[![Testes da API](https://github.com/renokkj/pop-collection/actions/workflows/backend.yml/badge.svg?branch=main)](https://github.com/renokkj/pop-collection/actions/workflows/backend.yml)
+[![Cobertura da API](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/renokkj/pop-collection/selos/cobertura.json)](https://github.com/renokkj/pop-collection/actions/workflows/backend.yml)
+
 ![HTML5](https://img.shields.io/badge/HTML5-E34F26?logo=html5&logoColor=white)
 ![CSS3](https://img.shields.io/badge/CSS3-1572B6)
 ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=black)
@@ -168,7 +171,7 @@ Detalhes da API, das rotas e dos testes em [`backend/README.md`](backend/README.
 | --- | --- |
 | Site | HTML, CSS e JavaScript puros (módulos ES), sem etapa de build; fontes Quicksand e Nunito (Google Fonts) |
 | API | Java 21, Spring Boot 4 (Web MVC, Security com OAuth2 Resource Server, Data JPA), springdoc-openapi |
-| Testes | JUnit 5, MockMvc e Testcontainers (PostgreSQL de verdade em Docker), com testes no navegador usando Playwright; as contas do site testadas com `node --test` |
+| Testes | JUnit 5, MockMvc e Testcontainers (PostgreSQL de verdade em Docker), cobertura com JaCoCo (mínimo de 90% das linhas no CI), testes no navegador usando Playwright; as contas do site testadas com `node --test` |
 | Hospedagem | Site no GitHub Pages; API no Render (Docker, plano gratuito) |
 | Contas, banco e fotos | [Supabase](https://supabase.com) (Auth, PostgreSQL e Storage), na região São Paulo |
 

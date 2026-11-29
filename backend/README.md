@@ -48,7 +48,9 @@ Depois abra:
 
 Os testes de banco sobem um PostgreSQL de verdade com o Testcontainers, então o **Docker** precisa estar aberto (Docker Desktop é gratuito para uso pessoal). Eles rodam o `supabase/schema.sql` do app e o `supabase/api-usuario-pop_api.sql`, e conferem o que o usuário `pop_api` pode e não pode ver.
 
-O relatório de cobertura fica em `target/site/jacoco/index.html`.
+O relatório de cobertura (JaCoCo) fica em `target/site/jacoco/index.html`. O `verify` falha se a cobertura cair abaixo de **90% das linhas** ou **75% dos ramos** (cada lado de um `if`).
+
+No GitHub, cada execução do workflow **Backend** mostra a tabela de cobertura por pacote no resumo e guarda o relatório completo como anexo (`cobertura-jacoco`). Depois de cada mudança na `main`, o selo do README é atualizado pelo arquivo `cobertura.json` da branch `selos`.
 
 ## Docker
 

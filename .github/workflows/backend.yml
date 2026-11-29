@@ -3,9 +3,9 @@ name: Backend
 on:
   push:
     branches: [main]
-    paths: ["backend/**", "testes/**", ".github/workflows/backend.yml"]
+    paths: ["backend/**", "testes/**", ".github/scripts/cobertura.py", ".github/workflows/backend.yml"]
   pull_request:
-    paths: ["backend/**", "testes/**", ".github/workflows/backend.yml"]
+    paths: ["backend/**", "testes/**", ".github/scripts/cobertura.py", ".github/workflows/backend.yml"]
 
 permissions:
   contents: read
@@ -29,9 +29,50 @@ jobs:
       - name: Compilar e rodar os testes
         run: ./mvnw -B verify
 
+      - name: Resumo da cobertura
+        if: always() && hashFiles('backend/target/site/jacoco/jacoco.csv') != ''
+        working-directory: .
+        run: python3 .github/scripts/cobertura.py backend/target/site/jacoco/jacoco.csv selo
+
       - name: Guardar o relatório de cobertura
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: cobertura-jacoco
           path: backend/target/site/jacoco/
+
+      - name: Guardar o selo
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@v4
+        with:
+          name: selo-cobertura
+          path: selo/cobertura.json
+
+  # Depois de cada mudança na main, atualiza o selo de cobertura do README.
+  # O arquivo fica na branch "selos", separada do código, para a main não receber commits do robô.
+  selo:
+    name: Atualizar o selo de cobertura
+    needs: testes
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: selo-cobertura
+
+      - name: Publicar na branch selos
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git init -q selos && cd selos
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git"
+          if git fetch -q --depth 1 origin selos; then git checkout -q -b selos FETCH_HEAD; else git checkout -q --orphan selos; fi
+          cp ../cobertura.json .
+          git add cobertura.json
+          git diff --cached --quiet && { echo "Selo sem mudança"; exit 0; }
+          git commit -q -m "Atualiza o selo de cobertura"
+          git push -q origin selos
