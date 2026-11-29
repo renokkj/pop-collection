@@ -1,0 +1,13 @@
+{
+  "name": "pop-collection-testes-do-site",
+  "private": true,
+  "type": "module",
+  "description": "Testes do site no navegador (Playwright) com a API de verdade, um PostgreSQL e um Supabase de mentira",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@supabase/supabase-js": "2.45.4"
+  }
+}

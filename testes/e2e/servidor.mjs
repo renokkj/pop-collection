@@ -1,0 +1,180 @@
+// Servidores dos testes do site:
+//  - o site em http://127.0.0.1:5500 (os arquivos do repositório, com um config.js que aponta para cá);
+//  - um Supabase de mentira em http://127.0.0.1:54321, só com o que o site e a API usam:
+//    login e cadastro (tokens assinados com o mesmo segredo que a API confere) e o Storage das fotos (em memória).
+// A API Java e o PostgreSQL são os de verdade. Cada conta nova entra em auth.users pelo psql (variáveis PG*).
+import { createHmac, randomUUID } from "node:crypto";
+import { execFileSync } from "node:child_process";
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { extname, join, normalize } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const RAIZ = fileURLToPath(new URL("../..", import.meta.url));
+const SITE_PORTA = 5500, SUPABASE_PORTA = 54321;
+const SUPABASE_URL = `http://127.0.0.1:${SUPABASE_PORTA}`;
+const API_URL = process.env.API_URL || "http://127.0.0.1:8080";
+const SEGREDO = process.env.SUPABASE_JWT_SECRET || "segredo-dos-testes-do-site-com-32-letras";
+// banco dos testes (o mesmo do workflow); dá para trocar pelas variáveis PG* de sempre
+const PG = { PGHOST: "127.0.0.1", PGPORT: "5432", PGUSER: "postgres", PGPASSWORD: "postgres", PGDATABASE: "pop", ...process.env };
+
+// ---------- site ----------
+const TIPOS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".webmanifest": "application/manifest+json", ".json": "application/json" };
+const CONFIG = `window.PHOTOCARDS_CONFIG = { SUPABASE_URL: "${SUPABASE_URL}", SUPABASE_ANON_KEY: "chave-anon-de-teste", API_URL: "${API_URL}" };\n`;
+
+createServer(async (req, res) => {
+  const caminho = decodeURIComponent(new URL(req.url, "http://x").pathname);
+  if (caminho === "/config.js") return enviar(res, 200, CONFIG, "text/javascript");
+  const arquivo = normalize(join(RAIZ, caminho === "/" ? "index.html" : caminho));
+  if (!arquivo.startsWith(RAIZ) || arquivo.includes("node_modules")) return enviar(res, 404, "");
+  try {
+    enviar(res, 200, await readFile(arquivo), TIPOS[extname(arquivo)] || "application/octet-stream");
+  } catch {
+    enviar(res, 404, "não achei");
+  }
+}).listen(SITE_PORTA, "127.0.0.1");
+
+// ---------- Supabase de mentira ----------
+const contas = new Map(); // e-mail -> { id, email, senha }
+const fotos = new Map(); // caminho -> { corpo, tipo }
+
+const b64 = (x) => Buffer.from(x).toString("base64url");
+function token(conta) {
+  const agora = Math.floor(Date.now() / 1000);
+  const corpo = { iss: `${SUPABASE_URL}/auth/v1`, aud: "authenticated", role: "authenticated", sub: conta.id, email: conta.email, iat: agora, exp: agora + 3600 };
+  const base = b64(JSON.stringify({ alg: "HS256", typ: "JWT" })) + "." + b64(JSON.stringify(corpo));
+  return base + "." + createHmac("sha256", SEGREDO).update(base).digest("base64url");
+}
+const usuario = (c) => ({ id: c.id, aud: "authenticated", role: "authenticated", email: c.email, email_confirmed_at: new Date().toISOString(), app_metadata: { provider: "email" }, user_metadata: {}, created_at: new Date().toISOString() });
+const sessao = (c) => ({ access_token: token(c), token_type: "bearer", expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, refresh_token: "atualizar-" + c.email, user: usuario(c) });
+const assinatura = (caminho) => createHmac("sha256", SEGREDO).update(caminho).digest("hex").slice(0, 24);
+
+/** Cria a conta (e a linha em auth.users, como o Supabase faz). Usado pelo cadastro e pelos testes. */
+export function criarConta(email, senha) {
+  if (contas.has(email)) return null;
+  const conta = { id: randomUUID(), email, senha };
+  execFileSync("psql", ["-v", "ON_ERROR_STOP=1", "-q", "-c", `insert into auth.users (id, email) values ('${conta.id}', '${email.replace(/'/g, "''")}')`], { env: PG });
+  contas.set(email, conta);
+  return conta;
+}
+
+createServer(async (req, res) => {
+  try {
+    await supabase(req, res);
+  } catch (e) {
+    console.error(e);
+    enviar(res, 500, { error: String(e.message || e) });
+  }
+}).listen(SUPABASE_PORTA, "127.0.0.1");
+
+async function supabase(req, res) {
+  const url = new URL(req.url, SUPABASE_URL);
+  if (req.method === "OPTIONS") return enviar(res, 204, "");
+  const corpo = await lerCorpo(req);
+  const json = () => { try { return JSON.parse(corpo.toString() || "{}"); } catch { return {}; } };
+  const p = url.pathname;
+
+  // usado pelos testes para criar contas sem passar pela tela de cadastro
+  if (req.method === "POST" && p === "/testes/contas") {
+    const { email, senha } = json();
+    const conta = criarConta(email, senha);
+    return conta ? enviar(res, 201, { id: conta.id }) : enviar(res, 409, { erro: "já existe" });
+  }
+
+  // ---- Auth ----
+  if (req.method === "POST" && p === "/auth/v1/signup") {
+    const { email, password } = json();
+    if (!password || password.length < 6) return erroAuth(res, 422, "Password should be at least 6 characters.", "weak_password");
+    const conta = criarConta(email, password);
+    if (!conta) return erroAuth(res, 422, "User already registered", "user_already_exists");
+    return enviar(res, 200, sessao(conta)); // conta já confirmada, como com "Confirm email" desligado
+  }
+  if (req.method === "POST" && p === "/auth/v1/token") {
+    const tipo = url.searchParams.get("grant_type");
+    const dados = json();
+    const conta = tipo === "password" ? contas.get(dados.email)
+      : tipo === "refresh_token" ? contas.get(String(dados.refresh_token || "").replace(/^atualizar-/, "")) : null;
+    if (!conta || (tipo === "password" && conta.senha !== dados.password)) return erroAuth(res, 400, "Invalid login credentials", "invalid_credentials");
+    return enviar(res, 200, sessao(conta));
+  }
+  if (p === "/auth/v1/user") {
+    const email = emailDoToken(req);
+    return email && contas.has(email) ? enviar(res, 200, usuario(contas.get(email))) : erroAuth(res, 401, "invalid JWT", "bad_jwt");
+  }
+  if (p === "/auth/v1/logout") return enviar(res, 204, "");
+
+  // ---- Storage (bucket photocards) ----
+  let m;
+  if ((m = p.match(/^\/storage\/v1\/object\/upload\/sign\/photocards\/(.+)$/))) {
+    const caminho = decodeURIComponent(m[1]);
+    if (req.method === "POST") return enviar(res, 200, { url: `/object/upload/sign/photocards/${caminho}?token=${assinatura(caminho)}` });
+    if (req.method === "PUT") {
+      if (url.searchParams.get("token") !== assinatura(caminho)) return enviar(res, 400, { error: "token inválido" });
+      fotos.set(caminho, arquivoEnviado(req.headers["content-type"] || "", corpo));
+      return enviar(res, 200, { Key: "photocards/" + caminho });
+    }
+  }
+  if (req.method === "POST" && p === "/storage/v1/object/sign/photocards") {
+    const { paths = [] } = json();
+    return enviar(res, 200, paths.map((caminho) => fotos.has(caminho)
+      ? { path: caminho, signedURL: `/object/sign/photocards/${caminho}?token=${assinatura(caminho)}`, error: null }
+      : { path: caminho, signedURL: null, error: "Object not found" }));
+  }
+  if (req.method === "GET" && (m = p.match(/^\/storage\/v1\/object\/sign\/photocards\/(.+)$/))) {
+    const foto = fotos.get(decodeURIComponent(m[1]));
+    return foto ? enviar(res, 200, foto.corpo, foto.tipo) : enviar(res, 404, "");
+  }
+  if (req.method === "DELETE" && p === "/storage/v1/object/photocards") {
+    const { prefixes = [] } = json();
+    prefixes.forEach((caminho) => fotos.delete(caminho));
+    return enviar(res, 200, []);
+  }
+  enviar(res, 404, { error: "o Supabase de mentira não tem " + req.method + " " + p });
+}
+
+console.log(`Site em http://127.0.0.1:${SITE_PORTA} e Supabase de mentira em ${SUPABASE_URL}`);
+
+// ---------- ajudantes ----------
+function enviar(res, status, corpo, tipo) {
+  const texto = typeof corpo === "string" || Buffer.isBuffer(corpo);
+  res.writeHead(status, {
+    "Content-Type": tipo || (texto ? "text/plain; charset=utf-8" : "application/json"),
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Headers": "*",
+    "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
+    "Cache-Control": "no-store",
+  });
+  res.end(texto ? corpo : JSON.stringify(corpo));
+}
+function erroAuth(res, status, msg, code) {
+  enviar(res, status, { code: status, error_code: code, msg });
+}
+function lerCorpo(req) {
+  return new Promise((ok) => { const partes = []; req.on("data", (x) => partes.push(x)); req.on("end", () => ok(Buffer.concat(partes))); });
+}
+// o supabase-js manda o arquivo num formulário (multipart/form-data) junto com o cacheControl
+function arquivoEnviado(tipo, corpo) {
+  const m = tipo.match(/boundary=(?:"([^"]+)"|([^;]+))/);
+  if (!m) return { corpo, tipo: tipo || "image/jpeg" };
+  const limite = Buffer.from("--" + (m[1] || m[2]));
+  let i = corpo.indexOf(limite);
+  while (i !== -1) {
+    const fim = corpo.indexOf(limite, i + limite.length);
+    if (fim === -1) break;
+    const parte = corpo.subarray(i + limite.length + 2, fim - 2); // tira o \r\n do começo e do fim
+    const sep = parte.indexOf("\r\n\r\n");
+    const cabecalho = parte.subarray(0, sep).toString();
+    const tipoParte = cabecalho.match(/content-type:\s*([^\r\n]+)/i);
+    if (tipoParte) return { corpo: parte.subarray(sep + 4), tipo: tipoParte[1].trim() };
+    i = fim;
+  }
+  return { corpo, tipo: "application/octet-stream" };
+}
+function emailDoToken(req) {
+  try {
+    const t = String(req.headers.authorization || "").replace(/^Bearer /, "");
+    return JSON.parse(Buffer.from(t.split(".")[1], "base64url")).email;
+  } catch {
+    return null;
+  }
+}

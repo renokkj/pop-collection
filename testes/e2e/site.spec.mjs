@@ -1,0 +1,116 @@
+// Fluxos principais do site, do clique até o banco: site de verdade + API de verdade + PostgreSQL.
+// Só o Supabase (login e Storage das fotos) é de mentira; veja servidor.mjs.
+import { test, expect, entrarComContaNova, irPara, novo, prepararPagina, FOTO } from "./ajuda.mjs";
+
+test("registrar uma compra e ver os totais", async ({ page }) => {
+  await entrarComContaNova(page, "Luna");
+  await novo(page, "buy");
+  const form = page.locator("#addDialog");
+  const card = form.locator("#entries .entry");
+  await card.getByLabel("Nome do photocard").fill("Karina · Armageddon · POB");
+  await card.getByLabel("Grupo de K-pop").fill("aespa");
+  await card.getByLabel("Onde comprou (vendedor)").fill("GOM da Bia");
+  await card.getByLabel("Preço (R$)").fill("30");
+  await card.getByLabel("Frete da GOM até você (R$)").fill("5.50");
+  await expect(form.locator("#fTotal")).toHaveText("R$ 35,50");
+  await form.getByRole("button", { name: "Registrar compra" }).click();
+  await expect(form).toBeHidden();
+
+  await irPara(page, "compras");
+  await expect(page.locator("#panel")).toContainText("Karina · Armageddon · POB");
+  await irPara(page, "inicio");
+  await expect(page.locator("#sTotal")).toHaveText("R$ 35,50");
+  await expect(page.locator("#sDue")).toHaveText("R$ 35,50");
+
+  // continua lá depois de recarregar: foi gravado pela API
+  await page.reload();
+  await expect(page.locator("#sTotal")).toHaveText("R$ 35,50");
+  await irPara(page, "financeiro");
+  await expect(page.locator("#fin")).toContainText("R$ 35,50");
+});
+
+test("registrar dois cards num grupo novo, com o frete dividido", async ({ page }) => {
+  await entrarComContaNova(page, "Luna");
+  await novo(page, "buy");
+  const form = page.locator("#addDialog");
+  const cards = form.locator("#entries .entry");
+  await cards.nth(0).getByLabel("Nome do photocard").fill("Winter · Whiplash");
+  await cards.nth(0).getByLabel("Grupo de K-pop").fill("aespa");
+  await cards.nth(0).getByLabel("Preço (R$)").fill("25");
+  await form.getByRole("button", { name: "+ Adicionar outro photocard" }).click();
+  // com dois cards, o formulário já sugere um grupo novo
+  await expect(form.locator("#fGroup")).toHaveValue("new");
+  await cards.nth(1).getByLabel("Nome do photocard").fill("Ningning · Whiplash");
+  await cards.nth(1).getByLabel("Preço (R$)").fill("20");
+  await form.getByLabel("Nome do grupo").fill("GOM de novembro");
+  await form.locator("#fGroupFees").getByLabel("Frete da GOM até você (R$)").fill("10");
+  await expect(form.locator("#fTotal")).toHaveText("R$ 55,00");
+  await form.getByRole("button", { name: "Registrar 2 photocards" }).click();
+  await expect(form).toBeHidden();
+
+  await irPara(page, "inicio");
+  await expect(page.locator("#sTotal")).toHaveText("R$ 55,00");
+  await irPara(page, "compras");
+  await page.locator("#openGroups").click();
+  const grupos = page.locator("#groupDialog");
+  await expect(grupos.locator("#gItems")).toContainText("GOM de novembro");
+  await expect(grupos.locator("#gItems")).toContainText("R$ 55,00");
+});
+
+test("criar uma pasta no Binder e guardar um card com foto", async ({ page }) => {
+  await entrarComContaNova(page, "Luna");
+  await irPara(page, "binder");
+  await page.locator("#bFolders").getByRole("button", { name: "Nova pasta" }).click();
+  await page.locator("#fdName").fill("aespa");
+  await page.getByRole("button", { name: "Criar pasta" }).click();
+  await expect(page.locator("#bFolderHead")).toContainText("aespa");
+
+  await novo(page, "binder");
+  const form = page.locator("#binderDialog");
+  const card = form.locator("#bdEntries .entry");
+  await card.locator("input[type=file]").setInputFiles(FOTO);
+  await expect(card.locator(".drop img")).toBeVisible();
+  await card.getByLabel("Nome do photocard").fill("Giselle · Drama");
+  await card.getByLabel("Grupo de K-pop").fill("aespa");
+  await form.getByRole("button", { name: "Adicionar ao Binder" }).click();
+  await expect(form).toBeHidden();
+
+  // depois de recarregar, a foto vem do Storage pelo link que a API assinou
+  await page.reload();
+  await irPara(page, "binder");
+  await page.locator("#bFolders .folder", { hasText: "aespa" }).click();
+  const foto = page.locator("#bGrid img").first();
+  await foto.scrollIntoViewIfNeeded();
+  await expect(foto).toHaveAttribute("src", /^http:\/\/127\.0\.0\.1:54321\/storage\/v1\/object\/sign\/photocards\//);
+  await expect.poll(() => foto.evaluate((img) => img.complete && img.naturalWidth)).toBeGreaterThan(0);
+  await expect(page.locator("#bGrid").getByRole("button", { name: "Giselle · Drama" })).toBeVisible();
+});
+
+test("seguir outra colecionadora e ela receber o aviso", async ({ page, browser }) => {
+  // a Jiwoo usa outro navegador
+  const ctx = await browser.newContext({ locale: "pt-BR" });
+  const jiwooPage = await ctx.newPage();
+  const errosJiwoo = await prepararPagina(jiwooPage);
+  const jiwoo = await entrarComContaNova(jiwooPage, "Jiwoo");
+
+  const luna = await entrarComContaNova(page, "Luna");
+  await irPara(page, "busca");
+  await page.locator("#sQuery").fill(jiwoo.username);
+  await page.locator("#sResults").getByRole("link", { name: new RegExp("Jiwoo") }).click();
+  await expect(page.locator("#vProf")).toContainText("@" + jiwoo.username);
+  await page.locator("#vProf").getByRole("button", { name: "Seguir @" + jiwoo.username }).click();
+  await expect(page.locator("#vProf").getByRole("button", { name: "Deixar de seguir @" + jiwoo.username })).toHaveText("Seguindo");
+  await expect(page.locator("#vProf")).toContainText("1 seguidor");
+
+  // a Jiwoo recarrega e vê a nova seguidora nos avisos
+  await jiwooPage.reload();
+  await irPara(jiwooPage, "perfil");
+  await expect(jiwooPage.locator("#prof")).toContainText("1 seguidor");
+  await jiwooPage.locator("#prof").getByRole("button", { name: "1 aviso novo" }).click();
+  await expect(jiwooPage.locator("#ndBody")).toContainText(`@${luna.username} começou a seguir você`);
+  // a Jiwoo segue de volta pelo próprio aviso
+  await jiwooPage.locator("#ndBody").getByRole("button", { name: "Seguir @" + luna.username }).click();
+  await expect(jiwooPage.locator("#ndBody").getByRole("button", { name: "Deixar de seguir @" + luna.username })).toBeVisible();
+  expect(errosJiwoo).toEqual([]);
+  await ctx.close();
+});

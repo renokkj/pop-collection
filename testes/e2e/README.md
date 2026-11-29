@@ -1,0 +1,32 @@
+# Testes do site no navegador
+
+Testes com [Playwright](https://playwright.dev) dos fluxos principais, no computador e no celular:
+
+- registrar uma compra e ver os totais no Início e no Financeiro;
+- registrar dois cards num grupo novo, com o frete dividido;
+- criar uma pasta no Binder e guardar um card com foto;
+- seguir outra colecionadora, ela receber o aviso e seguir de volta.
+
+O site e a API são os de verdade, e os dados vão para um PostgreSQL preparado como o do Supabase. Só o Supabase é de mentira ([`servidor.mjs`](servidor.mjs)): ele faz o login, assinando os tokens com o mesmo segredo que a API confere, e guarda as fotos em memória. Cada teste cria uma conta nova, então um não atrapalha o outro.
+
+No GitHub, eles rodam sozinhos no workflow **Site** (job "Testes no navegador"). Se algum falhar, o relatório com capturas de tela fica anexado à execução.
+
+## Rodar no computador
+
+Precisa de Docker, Java 21 e Node 22.
+
+```bash
+# 1) banco
+docker run -d --name pop-testes -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=pop -p 5432:5432 postgres:17-alpine
+PGHOST=127.0.0.1 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=pop SENHA_POP_API=senha-dos-testes-do-site-123 testes/e2e/preparar-banco.sh
+
+# 2) API (em outro terminal)
+cd backend && ./mvnw -q package -DskipTests
+DB_URL=jdbc:postgresql://127.0.0.1:5432/pop DB_USER=pop_api DB_PASSWORD=senha-dos-testes-do-site-123 \
+SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_JWT_SECRET=segredo-dos-testes-do-site-com-32-letras \
+SUPABASE_SECRET_KEY=chave-secreta-dos-testes java -jar target/pop-collection-api.jar
+
+# 3) testes
+cd testes/e2e && npm install && npx playwright install chromium
+npx playwright test            # ou: npx playwright test --ui
+```

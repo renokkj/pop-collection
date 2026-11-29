@@ -29,3 +29,7 @@ Desktop.ini
 
 # Backend Java (arquivos gerados pelo Maven)
 backend/target/
+
+# Testes do site no navegador (arquivos gerados pelo Playwright)
+testes/e2e/test-results/
+testes/e2e/playwright-report/

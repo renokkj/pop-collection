@@ -3,9 +3,9 @@ name: Site
 on:
   push:
     branches: [main]
-    paths: ["js/**", "testes/**", ".github/workflows/site.yml"]
+    paths: ["index.html", "style.css", "js/**", "testes/**", "backend/**", "supabase/**", ".github/workflows/site.yml"]
   pull_request:
-    paths: ["js/**", "testes/**", ".github/workflows/site.yml"]
+    paths: ["index.html", "style.css", "js/**", "testes/**", "backend/**", "supabase/**", ".github/workflows/site.yml"]
 
 permissions:
   contents: read
@@ -23,3 +23,84 @@ jobs:
 
       - name: Rodar os testes
         run: node --test "testes/*.test.mjs"
+
+  # O site de verdade no navegador (computador e celular), falando com a API de verdade e um PostgreSQL.
+  # Só o Supabase (login e Storage das fotos) é de mentira: testes/e2e/servidor.mjs.
+  navegador:
+    name: Testes no navegador (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: pop
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: "5432"
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: pop
+      SENHA_POP_API: senha-dos-testes-do-site-123
+      SUPABASE_JWT_SECRET: segredo-dos-testes-do-site-com-32-letras
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: testes/e2e/package-lock.json
+
+      - name: Preparar o banco (como o Supabase)
+        run: testes/e2e/preparar-banco.sh
+
+      - name: Compilar a API
+        working-directory: backend
+        run: ./mvnw -B -q package -DskipTests
+
+      - name: Ligar a API
+        env:
+          DB_URL: jdbc:postgresql://127.0.0.1:5432/pop
+          DB_USER: pop_api
+          DB_PASSWORD: ${{ env.SENHA_POP_API }}
+          SUPABASE_URL: http://127.0.0.1:54321
+          SUPABASE_SECRET_KEY: chave-secreta-dos-testes
+        run: |
+          nohup java -jar backend/target/pop-collection-api.jar > api.log 2>&1 &
+          for i in $(seq 60); do
+            curl -sf http://127.0.0.1:8080/actuator/health > /dev/null && { echo "API no ar"; exit 0; }
+            sleep 2
+          done
+          cat api.log; exit 1
+
+      - name: Instalar o Playwright
+        working-directory: testes/e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Rodar os testes no navegador
+        working-directory: testes/e2e
+        run: npx playwright test
+
+      - name: Guardar o relatório e o log da API
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: relatorio-playwright
+          path: |
+            testes/e2e/playwright-report/
+            testes/e2e/test-results/
+            api.log
+          retention-days: 14

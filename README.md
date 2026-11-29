@@ -10,6 +10,7 @@ Controle as compras, os pagamentos e a chegada dos seus photocards, monte o Bind
 
 [![Testes da API](https://github.com/renokkj/pop-collection/actions/workflows/backend.yml/badge.svg?branch=main)](https://github.com/renokkj/pop-collection/actions/workflows/backend.yml)
 [![Cobertura da API](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/renokkj/pop-collection/selos/cobertura.json)](https://github.com/renokkj/pop-collection/actions/workflows/backend.yml)
+[![Testes do site](https://github.com/renokkj/pop-collection/actions/workflows/site.yml/badge.svg?branch=main)](https://github.com/renokkj/pop-collection/actions/workflows/site.yml)
 
 ![HTML5](https://img.shields.io/badge/HTML5-E34F26?logo=html5&logoColor=white)
 ![CSS3](https://img.shields.io/badge/CSS3-1572B6)
@@ -171,7 +172,7 @@ Detalhes da API, das rotas e dos testes em [`backend/README.md`](backend/README.
 | --- | --- |
 | Site | HTML, CSS e JavaScript puros (módulos ES), sem etapa de build; fontes Quicksand e Nunito (Google Fonts) |
 | API | Java 21, Spring Boot 4 (Web MVC, Security com OAuth2 Resource Server, Data JPA), springdoc-openapi |
-| Testes | JUnit 5, MockMvc e Testcontainers (PostgreSQL de verdade em Docker), cobertura com JaCoCo (mínimo de 90% das linhas no CI), testes no navegador usando Playwright; as contas do site testadas com `node --test` |
+| Testes | JUnit 5, MockMvc e Testcontainers (PostgreSQL de verdade em Docker), cobertura com JaCoCo (mínimo de 90% das linhas no CI), testes do site no navegador com Playwright (computador e celular) no CI; as contas do site testadas com `node --test` |
 | Hospedagem | Site no GitHub Pages; API no Render (Docker, plano gratuito) |
 | Contas, banco e fotos | [Supabase](https://supabase.com) (Auth, PostgreSQL e Storage), na região São Paulo |
 
@@ -211,6 +212,7 @@ Os totais do app somam só os cards com `kind = 'compra'`.
 | [`style.css`](style.css) | Visual Y2K em roxo, com vidro e brilho (temas claro e escuro) |
 | [`js/`](js) | O app, dividido por assunto: `api.js` (chamadas à API), `estado.js` (o que as telas compartilham), `contas.js` (regras de dinheiro), `fotos.js`, e um arquivo por tela (`compras.js`, `binder.js`, `financeiro.js`, `perfil.js`...). Começa em `main.js` |
 | [`testes/`](testes) | Casos das contas de dinheiro em `casos-financeiro.json`, testados no site (`node --test "testes/*.test.mjs"`) e na API, para as duas darem sempre o mesmo resultado |
+| [`testes/e2e/`](testes/e2e) | Testes do site no navegador com Playwright (compra, grupo, pasta com foto e seguir), no computador e no celular, contra a API e um PostgreSQL de verdade (veja o [README](testes/e2e/README.md)) |
 | [`config.js`](config.js) | Endereço da API e URL e chave pública do Supabase (só para o login) |
 | [`backend/`](backend) | A API em Java + Spring Boot, com os testes e o Dockerfile (veja o [README da API](backend/README.md)) |
 | [`render.yaml`](render.yaml) | Como o Render publica a API |
