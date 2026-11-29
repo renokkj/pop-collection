@@ -1,0 +1,71 @@
+{
+  "sobre": "Casos das contas de dinheiro. Rodam no site (testes/contas.test.mjs, com node --test) e na API (CasosFinanceirosTest.java): se um lado mudar a regra e o outro não, um dos testes falha. Os campos são os mesmos que a API devolve em /api/colecao.",
+  "casos": [
+    {
+      "nome": "Individual nacional: só o frete até você, e o preço já pago",
+      "cards": [{ "id": "c1", "price": 30, "paid_price": true, "purchase_type": "individual", "origin": "nacional", "shipping": 10 }],
+      "esperado": { "totalInvestido": 40, "jaPago": 30, "faltaPagar": 10, "comprasEmAberto": 1, "comprasQuitadas": 0, "cards": 1 }
+    },
+    {
+      "nome": "Individual internacional: frete até a GOM, taxa e frete até você",
+      "cards": [{ "id": "c1", "price": 50, "purchase_type": "individual", "origin": "internacional", "shipping_to_gom": 20, "import_tax": 8, "shipping": 12, "paid_shipping_to_gom": true }],
+      "esperado": { "totalInvestido": 90, "jaPago": 20, "faltaPagar": 70, "comprasEmAberto": 1, "comprasQuitadas": 0, "cards": 1 }
+    },
+    {
+      "nome": "Valores guardados que não valem na categoria (taxa e frete até a GOM numa compra individual nacional) não contam",
+      "cards": [{ "id": "c1", "price": 20, "purchase_type": "individual", "origin": "nacional", "shipping_to_gom": 99, "import_tax": 99, "shipping": 5,
+                  "paid_price": true, "paid_shipping": true }],
+      "esperado": { "totalInvestido": 25, "jaPago": 25, "faltaPagar": 0, "comprasEmAberto": 0, "comprasQuitadas": 1, "cards": 1 }
+    },
+    {
+      "nome": "CEG nacional: frete até a GOM (a sua parte) e frete até você, sem taxa",
+      "cards": [{ "id": "c1", "price": 40, "purchase_type": "ceg", "origin": "nacional", "shipping_to_gom": 6, "import_tax": 7, "shipping": 9 }],
+      "esperado": { "totalInvestido": 55, "jaPago": 0, "faltaPagar": 55, "comprasEmAberto": 1, "comprasQuitadas": 0, "cards": 1 }
+    },
+    {
+      "nome": "Grupo: os fretes e a taxa contam uma vez só, e os fretes próprios dos cards ficam guardados",
+      "grupos": [{ "id": "g1", "purchase_type": "ceg", "origin": "internacional", "shipping": 12, "shipping_to_gom": 30, "import_tax": 8, "paid_shipping_to_gom": true, "created_at": "2026-10-15T12:00:00Z" }],
+      "cards": [
+        { "id": "c1", "price": 45, "paid_price": true, "group_id": "g1", "purchase_type": "ceg", "origin": "internacional" },
+        { "id": "c2", "price": 40, "group_id": "g1", "purchase_type": "ceg", "origin": "internacional", "shipping": 99, "shipping_to_gom": 99 }
+      ],
+      "esperado": { "totalInvestido": 135, "jaPago": 75, "faltaPagar": 60, "comprasEmAberto": 2, "comprasQuitadas": 0, "cards": 2 }
+    },
+    {
+      "nome": "Grupo todo pago: o card com o preço pago fica quitado",
+      "grupos": [{ "id": "g1", "purchase_type": "individual", "origin": "nacional", "shipping": 15, "paid_shipping": true, "created_at": "2026-10-15T12:00:00Z" }],
+      "cards": [
+        { "id": "c1", "price": 45, "paid_price": true, "group_id": "g1", "purchase_type": "individual", "origin": "nacional" },
+        { "id": "c2", "price": 40, "group_id": "g1", "purchase_type": "individual", "origin": "nacional" }
+      ],
+      "esperado": { "totalInvestido": 100, "jaPago": 60, "faltaPagar": 40, "comprasEmAberto": 1, "comprasQuitadas": 1, "cards": 2 }
+    },
+    {
+      "nome": "Presente não custa nada e já conta como quitado; card que chegou sem pagar ainda deve",
+      "cards": [
+        { "id": "c1", "price": 0, "gift": true, "purchase_type": "individual", "origin": "nacional" },
+        { "id": "c2", "price": 10, "arrived": true, "purchase_type": "individual", "origin": "nacional" }
+      ],
+      "esperado": { "totalInvestido": 10, "jaPago": 0, "faltaPagar": 10, "comprasEmAberto": 0, "comprasQuitadas": 2, "cards": 2 }
+    },
+    {
+      "nome": "Coleções apagadas antes continuam no total investido",
+      "arquivado": { "total": 120.5, "cards": 3 },
+      "esperado": { "totalInvestido": 120.5, "jaPago": 120.5, "faltaPagar": 0, "comprasEmAberto": 0, "comprasQuitadas": 0, "cards": 3 }
+    },
+    {
+      "nome": "Centavos não se perdem na soma",
+      "cards": [
+        { "id": "c1", "price": 0.1, "purchase_type": "individual", "origin": "nacional" },
+        { "id": "c2", "price": 0.2, "purchase_type": "individual", "origin": "nacional" },
+        { "id": "c3", "price": 0.3, "purchase_type": "individual", "origin": "nacional" }
+      ],
+      "esperado": { "totalInvestido": 0.6, "jaPago": 0, "faltaPagar": 0.6, "comprasEmAberto": 3, "comprasQuitadas": 0, "cards": 3 }
+    },
+    {
+      "nome": "Card que aponta para um grupo que não existe mais volta a contar os próprios fretes",
+      "cards": [{ "id": "c1", "price": 10, "group_id": "g-apagado", "purchase_type": "individual", "origin": "nacional", "shipping": 5 }],
+      "esperado": { "totalInvestido": 15, "jaPago": 0, "faltaPagar": 15, "comprasEmAberto": 1, "comprasQuitadas": 0, "cards": 1 }
+    }
+  ]
+}

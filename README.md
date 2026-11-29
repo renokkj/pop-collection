@@ -166,9 +166,9 @@ Detalhes da API, das rotas e dos testes em [`backend/README.md`](backend/README.
 
 | Parte | Tecnologia |
 | --- | --- |
-| Site | HTML, CSS e JavaScript puros, sem etapa de build; fontes Quicksand e Nunito (Google Fonts) |
+| Site | HTML, CSS e JavaScript puros (módulos ES), sem etapa de build; fontes Quicksand e Nunito (Google Fonts) |
 | API | Java 21, Spring Boot 4 (Web MVC, Security com OAuth2 Resource Server, Data JPA), springdoc-openapi |
-| Testes | JUnit 5, MockMvc e Testcontainers (PostgreSQL de verdade em Docker), com testes no navegador usando Playwright |
+| Testes | JUnit 5, MockMvc e Testcontainers (PostgreSQL de verdade em Docker), com testes no navegador usando Playwright; as contas do site testadas com `node --test` |
 | Hospedagem | Site no GitHub Pages; API no Render (Docker, plano gratuito) |
 | Contas, banco e fotos | [Supabase](https://supabase.com) (Auth, PostgreSQL e Storage), na região São Paulo |
 
@@ -197,7 +197,7 @@ Os totais do app somam só os cards com `kind = 'compra'`.
 - A API usa o dono vindo do token de login em todas as consultas, e cada rota só mexe nos dados da própria pessoa.
 - Quem visita um perfil recebe só foto, nome, grupo e pasta dos cards visíveis, nunca valores, vendedor ou compras.
 - O bucket de fotos é privado, e as fotos são exibidas por links temporários que a API só entrega para quem pode ver.
-- As regras por dono (RLS) continuam no banco como segunda barreira.
+- O RLS continua ligado em todas as tabelas, sem nenhuma regra para o site: mesmo uma permissão dada por engano não mostraria nenhuma linha.
 - Senhas e chaves secretas ficam em variáveis de ambiente (arquivo `.env` local e painel do Render), **nunca** no repositório.
 
 ## Arquivos
@@ -206,12 +206,13 @@ Os totais do app somam só os cards com `kind = 'compra'`.
 | --- | --- |
 | [`index.html`](index.html) | Telas de login e do app (Início, Compras, Binder, Wishlist, Financeiro, Perfil e Colecionadores) e as janelas de cadastro, grupos, pastas, detalhes, perfil e avisos |
 | [`style.css`](style.css) | Visual Y2K em roxo, com vidro e brilho (temas claro e escuro) |
-| [`app.js`](app.js) | Telas e interações do app; os dados vêm da API (`api()` e `db()`) |
+| [`js/`](js) | O app, dividido por assunto: `api.js` (chamadas à API), `estado.js` (o que as telas compartilham), `contas.js` (regras de dinheiro), `fotos.js`, e um arquivo por tela (`compras.js`, `binder.js`, `financeiro.js`, `perfil.js`...). Começa em `main.js` |
+| [`testes/`](testes) | Casos das contas de dinheiro em `casos-financeiro.json`, testados no site (`node --test "testes/*.test.mjs"`) e na API, para as duas darem sempre o mesmo resultado |
 | [`config.js`](config.js) | Endereço da API e URL e chave pública do Supabase (só para o login) |
 | [`backend/`](backend) | A API em Java + Spring Boot, com os testes e o Dockerfile (veja o [README da API](backend/README.md)) |
 | [`render.yaml`](render.yaml) | Como o Render publica a API |
 | [`icons/`](icons) e [`manifest.webmanifest`](manifest.webmanifest) | Logo, ícone da aba e ícone para instalar o site como app |
-| [`supabase/`](supabase) | Tabelas, regras, usuário da API e o fechamento do acesso direto (veja [Banco de dados](#banco-de-dados)) |
+| [`supabase/`](supabase) | Tabelas, segurança e o usuário da API (veja [Banco de dados](#banco-de-dados)) |
 
 ## Rodar no computador
 
