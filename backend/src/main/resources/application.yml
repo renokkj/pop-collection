@@ -23,6 +23,11 @@ server:
   # a hospedagem (Render) informa a porta pela variável PORT
   port: ${PORT:8080}
   shutdown: graceful
+  # respostas JSON grandes (a coleção inteira) vão compactadas
+  compression:
+    enabled: true
+    mime-types: application/json
+    min-response-size: 2KB
 
 pop:
   supabase:

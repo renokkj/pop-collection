@@ -82,8 +82,8 @@ O código fica separado por assunto, e dentro de cada assunto pelas camadas `Con
 
 ```
 src/main/java/com/popcollection/api/
-├── config/    segurança, CORS, Swagger, relógio
-├── common/    erros, leitura e validação dos campos enviados
+├── config/    segurança, CORS, cache (ETag), Swagger, relógio
+├── common/    erros, páginas, leitura e validação dos campos enviados
 ├── auth/      regras do token do Supabase e usuário logado
 ├── card/      /api/cards: cadastrar (um ou vários), editar, editar em lote, apagar
 ├── group/     /api/grupos: grupos de compra e quais cards estão em cada um
@@ -92,7 +92,7 @@ src/main/java/com/popcollection/api/
 ├── foto/      /api/fotos: envio assinado, links para ver e limpeza do Storage
 ├── finance/   GET /api/financeiro/resumo
 ├── stats/     total das coleções apagadas antes
-├── profile/   /api/perfil (o meu), /api/perfis (pesquisa e perfil de alguém), /api/seguindo e /api/avisos
+├── profile/   /api/perfil (o meu), /api/perfis (pesquisa e perfil de alguém, em páginas), /api/seguindo e /api/avisos
 ├── me/        GET /api/me
 └── status/    GET /api/status
 ```
@@ -104,4 +104,6 @@ src/main/java/com/popcollection/api/
 - **Campos:** cards, grupos e pastas usam os mesmos nomes de campo da tabela (`name`, `price`, `group_id`...). Só os campos da lista de cada tipo são aceitos (`user_id` e `id`, por exemplo, são recusados), com as mesmas regras do banco: tamanho dos textos, valores em reais, card de Binder e Wishlist sem valores, foto só na pasta da própria pessoa, grupo e pasta só da própria pessoa.
 - **Fotos:** o bucket `photocards` continua privado e só a API tem a chave secreta. Para enviar, o site pede um lugar em `POST /api/fotos/envio` (a API escolhe o caminho dentro da pasta da pessoa) e manda o arquivo direto ao Storage com o token recebido, sem passar o arquivo pela API. Para mostrar, pede `POST /api/fotos/links`, que só devolve links das fotos que a pessoa pode ver: as dela, fotos de perfil e as do Binder ou da Wishlist de quem deixou aquela parte do perfil em "Todos". Quando um card é apagado ou uma foto ou capa é trocada, a API apaga do Storage a foto antiga depois que o banco confirma, se ela não for usada em mais nenhum lugar.
 - **Perfis:** quem visita um perfil só recebe foto, nome, grupo e pasta de cada card do Binder ou da Wishlist, e só se a pessoa deixou aquela parte em "Todos". Valores, vendedor, pedidos e datas nunca saem. As consultas (`PerfilConsultas`) aplicam essas regras com quem pergunta vindo do token. Seguir alguém cria o aviso pelo próprio banco (trigger `follows_notify`).
+- **Páginas:** a pesquisa de colecionadores (`GET /api/perfis?busca=…&pagina=0`) vem de 20 em 20, e o Binder e a Wishlist de outra pessoa vêm de 120 em 120 cards (a primeira página junto com o perfil, o resto em `GET /api/perfis/{username}/cards?parte=binder&pagina=1`). Cada página diz em `tem_mais` se existe a próxima. A sua própria coleção continua vindo inteira em `GET /api/colecao`, porque o site soma os totais e filtra os cards na hora.
+- **Cache:** toda leitura da API sai com uma ETag (impressão digital do conteúdo) e `Cache-Control: private, no-cache`. Quando nada mudou, o navegador recebe `304 Not Modified` sem corpo e usa a cópia que já tem; quando algo muda, a ETag muda junto, então nunca aparece dado velho. "private" impede que caches no meio do caminho guardem a resposta. Gravações saem com `no-store`, e respostas JSON grandes vão compactadas (gzip).
 - **API acordada:** o plano gratuito do Render dorme depois de 15 minutos sem uso. O workflow `.github/workflows/manter-api-acordada.yml` chama `/api/status` a cada 10 minutos.

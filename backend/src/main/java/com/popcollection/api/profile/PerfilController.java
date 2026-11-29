@@ -22,7 +22,9 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.popcollection.api.auth.UsuarioLogado;
+import com.popcollection.api.common.Pagina;
 import com.popcollection.api.profile.PerfilRespostas.Aviso;
+import com.popcollection.api.profile.PerfilRespostas.CardDoPerfil;
 import com.popcollection.api.profile.PerfilRespostas.Disponivel;
 import com.popcollection.api.profile.PerfilRespostas.MeuPerfil;
 import com.popcollection.api.profile.PerfilRespostas.PerfilVisitado;
@@ -65,9 +67,13 @@ public class PerfilController {
     }
 
     @GetMapping("/api/perfis")
-    @Operation(summary = "Pesquisa colecionadores por @username, nome ou grupo favorito (até 30)")
-    public List<Pessoa> pesquisar(@AuthenticationPrincipal Jwt jwt, @RequestParam String busca) {
-        return service.pesquisar(UsuarioLogado.de(jwt), busca);
+    @Operation(summary = "Pesquisa colecionadores por @username, nome ou grupo favorito, de 20 em 20",
+            description = "Com `pagina` (0, 1, 2…), devolve uma página com `itens` e `tem_mais`. "
+                    + "Sem `pagina`, devolve só a lista da primeira página, como as versões antigas do site esperam.")
+    public Object pesquisar(@AuthenticationPrincipal Jwt jwt, @RequestParam String busca,
+            @RequestParam(required = false) Integer pagina) {
+        Pagina<Pessoa> p = service.pesquisar(UsuarioLogado.de(jwt), busca, pagina);
+        return pagina == null ? p.itens() : p;
     }
 
     @GetMapping("/api/perfis/{username}")
@@ -75,6 +81,15 @@ public class PerfilController {
             + "(só foto, nome, grupo e pasta de cada card; nunca valores ou compras).")
     public PerfilVisitado visitar(@AuthenticationPrincipal Jwt jwt, @PathVariable String username) {
         return service.visitar(UsuarioLogado.de(jwt), username);
+    }
+
+    @GetMapping("/api/perfis/{username}/cards")
+    @Operation(summary = "Mais cards do Binder ou da Wishlist de alguém, de 120 em 120",
+            description = "A página 0 já vem com o perfil; com `tem_mais`, peça a página 1, 2… "
+                    + "Só foto, nome, grupo e pasta de cada card.")
+    public Pagina<CardDoPerfil> cardsDoPerfil(@AuthenticationPrincipal Jwt jwt, @PathVariable String username,
+            @RequestParam String parte, @RequestParam(required = false) Integer pagina) {
+        return service.cardsDoPerfil(UsuarioLogado.de(jwt), username, parte, pagina);
     }
 
     @GetMapping("/api/perfis/{id}/seguidores")

@@ -27,6 +27,8 @@ public class SecurityConfig {
                 // sem cookies nem sessão: cada chamada traz o próprio token, então CSRF não se aplica
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                // o Cache-Control das respostas da API fica com o CacheConfig (ETag + "private, no-cache")
+                .headers(h -> h.cacheControl(c -> c.disable()))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/status", "/actuator/health/**",
                                 "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()

@@ -16,8 +16,10 @@ import com.popcollection.api.common.Campos.ValorInvalido;
 import com.popcollection.api.common.Conflito;
 import com.popcollection.api.common.DadosInvalidos;
 import com.popcollection.api.common.NaoEncontrado;
+import com.popcollection.api.common.Pagina;
 import com.popcollection.api.foto.FotosSoltas;
 import com.popcollection.api.profile.PerfilRespostas.Aviso;
+import com.popcollection.api.profile.PerfilRespostas.CardDoPerfil;
 import com.popcollection.api.profile.PerfilRespostas.Disponivel;
 import com.popcollection.api.profile.PerfilRespostas.MeuPerfil;
 import com.popcollection.api.profile.PerfilRespostas.Parte;
@@ -28,6 +30,11 @@ import com.popcollection.api.profile.PerfilRespostas.Pessoa;
 /** O meu perfil, os perfis das outras pessoas, quem segue quem e os avisos. */
 @Service
 public class PerfilService {
+
+    /** Cards do perfil de alguém por chamada: a primeira página vem junto com o perfil. */
+    static final int CARDS_POR_PAGINA = 120;
+    /** Pessoas por página na pesquisa de colecionadores. */
+    static final int PESSOAS_POR_PAGINA = 20;
 
     private final ProfileRepository perfis;
     private final PerfilConsultas consultas;
@@ -97,15 +104,32 @@ public class PerfilService {
                 p.wishlistVisible() ? parte(p.id(), "wishlist") : null);
     }
 
+    /** Mais cards do Binder ou da Wishlist de alguém, depois da primeira página que veio com o perfil. */
     @Transactional(readOnly = true)
-    public List<Pessoa> pesquisar(UsuarioLogado u, String busca) {
+    public Pagina<CardDoPerfil> cardsDoPerfil(UsuarioLogado u, String username, String parte, Integer pagina) {
+        if (!"binder".equals(parte) && !"wishlist".equals(parte)) {
+            throw DadosInvalidos.campo("parte", "Use binder ou wishlist.");
+        }
+        int n = Pagina.validar(pagina);
+        PerfilPublico p = consultas.porUsername(u.id(), username)
+                .orElseThrow(() -> new NaoEncontrado("Perfil não encontrado."));
+        if (parte.equals("binder") ? !p.binderVisible() : !p.wishlistVisible()) {
+            throw new NaoEncontrado("Essa parte do perfil não está visível.");
+        }
+        return Pagina.de(consultas.cards(p.id(), parte, n * CARDS_POR_PAGINA, CARDS_POR_PAGINA + 1), n, CARDS_POR_PAGINA);
+    }
+
+    /** Pesquisa de colecionadores, de {@value #PESSOAS_POR_PAGINA} em {@value #PESSOAS_POR_PAGINA}. */
+    @Transactional(readOnly = true)
+    public Pagina<Pessoa> pesquisar(UsuarioLogado u, String busca, Integer pagina) {
         if (busca == null || busca.strip().replaceFirst("^@+", "").length() < 2) {
             throw DadosInvalidos.campo("busca", "Digite pelo menos 2 letras.");
         }
         if (busca.length() > 60) {
             throw DadosInvalidos.campo("busca", "Use no máximo 60 caracteres.");
         }
-        return consultas.pesquisar(u.id(), busca);
+        int n = Pagina.validar(pagina);
+        return Pagina.de(consultas.pesquisar(u.id(), busca, n * PESSOAS_POR_PAGINA, PESSOAS_POR_PAGINA + 1), n, PESSOAS_POR_PAGINA);
     }
 
     @Transactional(readOnly = true)
@@ -145,8 +169,10 @@ public class PerfilService {
         consultas.marcarAvisosComoLidos(u.id());
     }
 
+    /** Binder ou Wishlist com as pastas e a primeira página de cards; o resto vem por {@link #cardsDoPerfil}. */
     private Parte parte(UUID dono, String escopo) {
-        return new Parte(consultas.cards(dono, escopo), consultas.pastas(dono, escopo));
+        Pagina<CardDoPerfil> primeira = Pagina.de(consultas.cards(dono, escopo, 0, CARDS_POR_PAGINA + 1), 0, CARDS_POR_PAGINA);
+        return new Parte(primeira.itens(), consultas.pastas(dono, escopo), primeira.temMais());
     }
 
     private void conferirUsername(Profile p) {

@@ -77,7 +77,7 @@ public class PerfilConsultas {
     }
 
     /** Cards do Binder (cards do Binder + compras que chegaram e estão no Binder) ou da Wishlist. */
-    public List<CardDoPerfil> cards(UUID dono, String escopo) {
+    public List<CardDoPerfil> cards(UUID dono, String escopo, int pular, int limite) {
         String filtro = escopo.equals("binder")
                 ? "(c.kind = 'binder' or (c.kind = 'compra' and c.arrived and c.in_binder))"
                 : "c.kind = 'wishlist'";
@@ -86,9 +86,10 @@ public class PerfilConsultas {
                 select c.id, c.name, c.artist, c.image_path, c.folder_id
                   from public.cards c
                  where c.user_id = :dono and %s
-                 order by coalesce(%s, c.created_at) desc, c.name
+                 order by coalesce(%s, c.created_at) desc, c.name, c.id
+                 limit :limite offset :pular
                 """.formatted(filtro, ordem))
-                .param("dono", dono)
+                .param("dono", dono).param("limite", limite).param("pular", pular)
                 .query((rs, n) -> new CardDoPerfil(uuid(rs, "id"), rs.getString("name"), rs.getString("artist"),
                         rs.getString("image_path"), uuid(rs, "folder_id")))
                 .list();
@@ -108,7 +109,7 @@ public class PerfilConsultas {
     }
 
     /** Pesquisa por @username, nome ou grupo favorito, sem diferença de acento ou maiúscula. */
-    public List<Pessoa> pesquisar(UUID eu, String busca) {
+    public List<Pessoa> pesquisar(UUID eu, String busca, int pular, int limite) {
         return jdbc.sql("""
                 with q as (
                   select translate(lower(btrim(:busca, ' @')), 'áàâãäéèêëíìîïóòôõöúùûüçñ', 'aaaaaeeeeiiiiooooouuuucn') as t)
@@ -120,9 +121,9 @@ public class PerfilConsultas {
                         or exists (select 1 from unnest(p.favorite_groups) g
                                     where translate(lower(g), 'áàâãäéèêëíìîïóòôõöúùûüçñ', 'aaaaaeeeeiiiiooooouuuucn') like q.t || '%%'))
                  order by (p.username = q.t) desc, (p.username like q.t || '%%') desc, p.username
-                 limit 30
+                 limit :limite offset :pular
                 """.formatted(PESSOA))
-                .param("eu", eu).param("busca", busca)
+                .param("eu", eu).param("busca", busca).param("limite", limite).param("pular", pular)
                 .query(PESSOA_MAPPER)
                 .list();
     }

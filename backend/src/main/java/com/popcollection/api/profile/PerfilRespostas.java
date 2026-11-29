@@ -40,8 +40,13 @@ public final class PerfilRespostas {
     public record PastaDoPerfil(UUID id, String name, String coverPath, int position) {
     }
 
-    /** Binder ou Wishlist de um perfil; vem null quando a pessoa deixou em "Somente eu". */
-    public record Parte(List<CardDoPerfil> cards, List<PastaDoPerfil> pastas) {
+    /**
+     * Binder ou Wishlist de um perfil; vem null quando a pessoa deixou em "Somente eu".
+     * Traz todas as pastas e a primeira página de cards; com {@code temMais}, o resto vem de
+     * {@code /api/perfis/{username}/cards}.
+     */
+    @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
+    public record Parte(List<CardDoPerfil> cards, List<PastaDoPerfil> pastas, boolean temMais) {
     }
 
     /** Tudo o que a tela do perfil de alguém precisa, numa chamada só. */
