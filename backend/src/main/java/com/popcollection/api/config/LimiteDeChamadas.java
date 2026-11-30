@@ -19,6 +19,8 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+import com.popcollection.api.common.LogDeSeguranca;
+
 /**
  * Limite de chamadas por minuto, para ninguém (nem um script com o token de alguém) derrubar a API
  * ou gastar a cota grátis do Supabase. Conta por conta logada (o "sub" do token) e, sem login, por IP.
@@ -85,6 +87,10 @@ public class LimiteDeChamadas extends OncePerRequestFilter {
         }
         Contador c = contadores.compute(r.chave(), (k, atual) ->
                 atual == null || atual.minuto != minuto ? new Contador(minuto, 1) : new Contador(minuto, atual.usadas + 1));
+        if (c.usadas == r.maximo() + 1) {
+            // só a primeira recusa do minuto vai para o log
+            LogDeSeguranca.registrar("limite", r.chave());
+        }
         return c.usadas <= r.maximo();
     }
 

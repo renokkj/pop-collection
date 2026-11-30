@@ -76,7 +76,14 @@ A publicação no Render (plano gratuito) está descrita no [`render.yaml`](../r
 | `POP_LIMITE_POR_MINUTO` | Chamadas por minuto de cada conta logada | `180` |
 | `POP_LIMITE_GRAVACOES` | Gravações (POST, PUT, PATCH, DELETE) por minuto de cada conta, sem contar fotos | `60` |
 | `POP_LIMITE_FOTOS` | Envios de foto por minuto de cada conta | `60` |
+| `POP_SWAGGER` | `false` esconde o Swagger e o `/v3/api-docs` | `true` |
 | `POP_LIMITE_PUBLICO` | Chamadas sem login (status, saúde, Swagger) por minuto de cada IP | `60` |
+
+### Tamanho das chamadas e log de segurança
+
+Nenhuma chamada pode trazer mais que 1 MB (um cadastro de 30 cards tem uns 15 KB). Acima disso, a API responde `413` com "Os dados enviados são grandes demais." ([`TamanhoMaximo`](src/main/java/com/popcollection/api/config/TamanhoMaximo.java)).
+
+Eventos de segurança viram linhas `SEGURANCA evento=...` no log do Render ([`LogDeSeguranca`](src/main/java/com/popcollection/api/common/LogDeSeguranca.java)): `conta-excluida`, `limite` (a primeira recusa do minuto), `token-invalido` e `pedido-grande`. Só vai o id da conta ou o IP, nunca e-mail, senha ou token, e no máximo 60 linhas por minuto, para um ataque não encher o log. Para ver, use Logs no painel do Render e pesquise "SEGURANCA".
 
 ### Limite de chamadas
 

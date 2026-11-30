@@ -20,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.popcollection.api.auth.AuthAdminClient;
 import com.popcollection.api.auth.ContaIndisponivel;
 import com.popcollection.api.auth.UsuarioLogado;
+import com.popcollection.api.common.LogDeSeguranca;
 import com.popcollection.api.common.DadosInvalidos;
 import com.popcollection.api.config.ClockConfig;
 import com.popcollection.api.foto.FotoService;
@@ -110,6 +111,7 @@ public class ContaService {
             log.warn("Conta {} excluída, mas {} foto(s) ficaram no Storage: {}", u.id(), paths.size(), e.getMessage());
         }
         log.info("Conta {} excluída a pedido da pessoa ({} foto(s) apagadas)", u.id(), paths.size());
+        LogDeSeguranca.registrar("conta-excluida", "conta=" + u.id());
     }
 
     private static List<String> card(ResultSet r) throws SQLException {

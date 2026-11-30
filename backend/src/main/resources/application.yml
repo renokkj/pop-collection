@@ -58,5 +58,9 @@ management:
         enabled: true
 
 springdoc:
+  # POP_SWAGGER=false esconde o Swagger e o /v3/api-docs (a API continua igual)
+  api-docs:
+    enabled: ${POP_SWAGGER:true}
   swagger-ui:
+    enabled: ${POP_SWAGGER:true}
     path: /swagger-ui.html

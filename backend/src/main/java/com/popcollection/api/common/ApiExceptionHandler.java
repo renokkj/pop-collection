@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.ErrorResponse;
 
 import com.popcollection.api.auth.ContaIndisponivel;
+import com.popcollection.api.config.TamanhoMaximo;
 import com.popcollection.api.foto.FotosIndisponiveis;
 
 /**
@@ -61,6 +62,14 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     ProblemDetail handleJsonInvalido(HttpMessageNotReadableException ex) {
+        for (Throwable t = ex; t != null; t = t.getCause()) {
+            if (t instanceof TamanhoMaximo.CorpoGrandeDemais) {
+                LogDeSeguranca.registrar("pedido-grande", "sem Content-Length");
+                ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONTENT_TOO_LARGE, TamanhoMaximo.MENSAGEM);
+                problem.setTitle("Pedido grande demais");
+                return problem;
+            }
+        }
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(
                 HttpStatus.BAD_REQUEST, "O corpo do pedido não é um JSON no formato esperado.");
         problem.setTitle("JSON inválido");

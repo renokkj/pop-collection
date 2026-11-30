@@ -18,6 +18,18 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.popcollection.api.config.SecurityConfig;
+import com.popcollection.api.config.TamanhoMaximo;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import org.slf4j.LoggerFactory;
+import org.springframework.http.ProblemDetail;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.mock.http.MockHttpInputMessage;
+
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import java.util.UUID;
 
 import org.springframework.web.bind.annotation.GetMapping;
@@ -68,6 +80,46 @@ class ApiExceptionHandlerTest {
     void semLoginContinua401() throws Exception {
         mvc.perform(get("/teste/quebrado"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void pedidoAcimaDe1MbRecebe413() throws Exception {
+        String grande = "{\"nome\": \"" + "a".repeat((int) TamanhoMaximo.MAXIMO) + "\"}";
+        mvc.perform(post("/teste/cards").with(jwt())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(grande))
+                .andExpect(status().isContentTooLarge())
+                .andExpect(jsonPath("$.detail").value("Os dados enviados são grandes demais."));
+    }
+
+    @Test
+    void corpoSemTamanhoQuePassaDoLimiteTambemVira413() {
+        var ex = new HttpMessageNotReadableException("leitura falhou", new TamanhoMaximo.CorpoGrandeDemais(),
+                new MockHttpInputMessage(new byte[0]));
+
+        ProblemDetail problem = new ApiExceptionHandler().handleJsonInvalido(ex);
+
+        assertThat(problem.getStatus()).isEqualTo(413);
+        assertThat(problem.getDetail()).isEqualTo(TamanhoMaximo.MENSAGEM);
+    }
+
+    @Test
+    void tokenInvalidoRecebe401EVaiParaOLogDeSeguranca() throws Exception {
+        ListAppender<ILoggingEvent> linhas = new ListAppender<>();
+        linhas.start();
+        Logger logger = (Logger) LoggerFactory.getLogger("SEGURANCA");
+        logger.addAppender(linhas);
+        try {
+            mvc.perform(get("/teste/quebrado").header("Authorization", "Bearer nao-e-um-token"))
+                    .andExpect(status().isUnauthorized());
+            mvc.perform(get("/teste/quebrado"))
+                    .andExpect(status().isUnauthorized());
+        } finally {
+            logger.detachAppender(linhas);
+        }
+        assertThat(linhas.list).hasSize(1);
+        assertThat(linhas.list.get(0).getFormattedMessage())
+                .startsWith("SEGURANCA evento=token-invalido ip=127.0.0.1 rota=/teste/quebrado");
     }
 
     record ExemploCard(@NotBlank(message = "O nome é obrigatório.") @Size(max = 120) String nome) {

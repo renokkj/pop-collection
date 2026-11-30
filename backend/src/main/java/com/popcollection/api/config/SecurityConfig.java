@@ -12,6 +12,7 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.web.filter.CorsFilter;
 
 import com.popcollection.api.auth.SupabaseJwt;
 import com.popcollection.api.auth.SupabaseProperties;
@@ -19,6 +20,7 @@ import com.popcollection.api.auth.SupabaseProperties;
 /**
  * Quem pode chamar o quê: status, saúde e Swagger são públicos;
  * todo o resto exige o token de login do Supabase.
+ * Antes de tudo (depois do CORS), o {@link TamanhoMaximo} recusa pedidos acima de 1 MB.
  * Depois de ler o token, o {@link LimiteDeChamadas} confere se a conta (ou o IP, sem login) não passou do limite.
  */
 @Configuration
@@ -39,7 +41,9 @@ public class SecurityConfig {
                         .requestMatchers("/api/status", "/actuator/health/**",
                                 "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .anyRequest().authenticated())
-                .oauth2ResourceServer(rs -> rs.jwt(Customizer.withDefaults()))
+                .oauth2ResourceServer(rs -> rs.jwt(Customizer.withDefaults())
+                        .authenticationEntryPoint(new TokenRecusado()))
+                .addFilterAfter(new TamanhoMaximo(), CorsFilter.class)
                 .addFilterAfter(new LimiteDeChamadas(limite.getIfAvailable(LimiteProperties::padrao),
                         relogio.getIfAvailable(Clock::systemUTC)), BearerTokenAuthenticationFilter.class);
         return http.build();
