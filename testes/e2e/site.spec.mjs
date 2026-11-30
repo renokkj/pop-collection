@@ -220,6 +220,28 @@ test("criar conta pede senha forte, mas quem já tem senha antiga continua entra
   await expect(page.getByRole("heading", { name: "Crie o seu perfil" })).toBeVisible();
 });
 
+test("dentro de um iframe de outro site o app não carrega", async ({ page }) => {
+  // qualquer página que coloque o site num iframe (aqui, uma página em branco do próprio servidor)
+  await page.goto("/");
+  await expect(page.locator("#aEmail")).toBeVisible(); // o app daqui de fora termina de carregar antes
+  await page.evaluate(() => {
+    document.body.replaceChildren();
+    const f = document.createElement("iframe");
+    f.src = "./"; f.width = "800"; f.height = "600";
+    document.body.append(f);
+  });
+  const site = page.frameLocator("iframe");
+  await expect(site.getByRole("heading", { name: "Abra o Pop Collection direto" })).toBeVisible();
+  await expect(site.locator("#authView")).toBeHidden();
+  await expect(site.getByRole("link", { name: "Abrir o Pop Collection" })).toHaveAttribute("target", "_top");
+});
+
+test("o formulário de login nunca põe a senha no endereço", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("#authForm")).toHaveAttribute("method", "post");
+  await expect(page.locator("#resetForm")).toHaveAttribute("method", "post");
+});
+
 test.describe("sem internet", () => {
   test.use({ serviceWorkers: "allow" });
 

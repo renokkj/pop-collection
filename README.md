@@ -210,7 +210,33 @@ Os totais do app somam só os cards com `kind = 'compra'`.
 - A API limita quantas chamadas cada conta (e cada IP, sem login) pode fazer por minuto, e responde 429 com o tempo de espera quando passa disso.
 - O site tem uma Content-Security-Policy: o navegador só carrega scripts do próprio site e do CDN do supabase-js (com `integrity`), e só conversa com a API e com o Supabase. Um script injetado ou um endereço estranho é bloqueado. Os testes conferem a regra ([`testes/seguranca.test.mjs`](testes/seguranca.test.mjs)) e falham se algo do site for bloqueado por ela.
 - O CodeQL procura falhas no Java e no JavaScript a cada mudança, e o Dependabot abre PRs para atualizar as bibliotecas toda semana (e na hora, se alguma tiver falha de segurança).
+- O site não abre dentro de um iframe de outro site (contra o golpe do "clique escondido"), e os formulários com senha nunca põem nada no endereço da página.
 - Senhas e chaves secretas ficam em variáveis de ambiente (arquivo `.env` local e painel do Render), **nunca** no repositório.
+
+### Se uma chave vazar
+
+Troque primeiro, investigue depois. Apagar o arquivo ou o commit não basta: quem viu a chave continua com ela. Para cada caso, o mesmo caminho: gerar a nova, colocar no Render, conferir, e só então desligar a antiga.
+
+**Chave secreta do Supabase (`SUPABASE_SECRET_KEY`, começa com `sb_secret_`)**, que dá acesso total ao projeto:
+1. Supabase → Project Settings → API Keys → Secret keys → **New secret key**.
+2. Render → `pop-collection-api` → Environment → `SUPABASE_SECRET_KEY` → cole a nova → **Save, rebuild, and deploy**.
+3. Confira: abra o app e veja se as fotos aparecem (os links das fotos usam essa chave).
+4. Volte em API Keys e apague a chave antiga.
+5. Se ela estava no `backend/.env` do computador, troque lá também.
+
+**Senha do banco (`DB_PASSWORD`, usuário `pop_api`)**:
+1. Supabase → SQL Editor: `alter role pop_api with password 'senha-nova-bem-longa';`
+2. Render → Environment → `DB_PASSWORD` → cole a nova → **Save, rebuild, and deploy**.
+3. Confira: `https://pop-collection-api.onrender.com/actuator/health` deve responder `"status":"UP"`.
+4. Troque também no `backend/.env` do computador.
+
+**Senha do banco `postgres` (dono do projeto)**: Supabase → Project Settings → Database → **Reset database password**. A API não usa essa senha, então nada mais muda.
+
+**Chave pública do site (`config.js`)**: ela é pública de propósito e só serve para o login (o RLS e a API protegem os dados), então vazar não é um problema. Se alguém abusar dela (muitos cadastros falsos, por exemplo), crie uma *publishable key* nova em API Keys, troque no `config.js` e desligue a antiga.
+
+**Uma conta de login vazou**: Supabase → Authentication → Users → a conta → **Send password recovery**.
+
+Para ver se houve abuso, use os Logs do Render e pesquise `SEGURANCA`. O painel do Supabase também tem os logs de Auth e do banco.
 
 ## Arquivos
 
