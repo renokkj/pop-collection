@@ -1,5 +1,8 @@
 package com.popcollection.api.config;
 
+import java.time.Clock;
+
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -7,6 +10,7 @@ import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
 
 import com.popcollection.api.auth.SupabaseJwt;
@@ -15,13 +19,15 @@ import com.popcollection.api.auth.SupabaseProperties;
 /**
  * Quem pode chamar o quê: status, saúde e Swagger são públicos;
  * todo o resto exige o token de login do Supabase.
+ * Depois de ler o token, o {@link LimiteDeChamadas} confere se a conta (ou o IP, sem login) não passou do limite.
  */
 @Configuration
-@EnableConfigurationProperties(SupabaseProperties.class)
+@EnableConfigurationProperties({SupabaseProperties.class, LimiteProperties.class})
 public class SecurityConfig {
 
     @Bean
-    SecurityFilterChain api(HttpSecurity http) throws Exception {
+    SecurityFilterChain api(HttpSecurity http, ObjectProvider<LimiteProperties> limite,
+            ObjectProvider<Clock> relogio) throws Exception {
         http
                 .cors(Customizer.withDefaults())
                 // sem cookies nem sessão: cada chamada traz o próprio token, então CSRF não se aplica
@@ -33,7 +39,9 @@ public class SecurityConfig {
                         .requestMatchers("/api/status", "/actuator/health/**",
                                 "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .anyRequest().authenticated())
-                .oauth2ResourceServer(rs -> rs.jwt(Customizer.withDefaults()));
+                .oauth2ResourceServer(rs -> rs.jwt(Customizer.withDefaults()))
+                .addFilterAfter(new LimiteDeChamadas(limite.getIfAvailable(LimiteProperties::padrao),
+                        relogio.getIfAvailable(Clock::systemUTC)), BearerTokenAuthenticationFilter.class);
         return http.build();
     }
 

@@ -73,6 +73,14 @@ A publicação no Render (plano gratuito) está descrita no [`render.yaml`](../r
 | `SUPABASE_JWT_SECRET` | Só para projetos com a chave antiga "JWT Secret" | vazio |
 | `SUPABASE_SECRET_KEY` | Chave secreta do projeto (`sb_secret_...`), para a API cuidar das fotos no Storage. Sem ela, as rotas de fotos respondem 503 | vazio |
 | `POP_CORS_ALLOWED_ORIGINS` | Sites que podem chamar a API, separados por vírgula | GitHub Pages do app e `localhost:5500` |
+| `POP_LIMITE_POR_MINUTO` | Chamadas por minuto de cada conta logada | `180` |
+| `POP_LIMITE_GRAVACOES` | Gravações (POST, PUT, PATCH, DELETE) por minuto de cada conta, sem contar fotos | `60` |
+| `POP_LIMITE_FOTOS` | Envios de foto por minuto de cada conta | `60` |
+| `POP_LIMITE_PUBLICO` | Chamadas sem login (status, saúde, Swagger) por minuto de cada IP | `60` |
+
+### Limite de chamadas
+
+Quem passa do limite recebe `429 Too Many Requests`, com o cabeçalho `Retry-After` (segundos até poder tentar de novo) e a mensagem "Muitas chamadas seguidas. Espere alguns segundos e tente de novo.". A conta é feita por minuto do relógio, na memória da própria API ([`LimiteDeChamadas`](src/main/java/com/popcollection/api/config/LimiteDeChamadas.java)), logo depois do login: com token, pela conta; sem token, pelo IP. Os valores folgam bem o uso normal (cadastrar um grupo com 30 cards e fotos usa 31 envios de foto e 2 gravações) e só barram scripts e repetições sem fim.
 
 Senhas e chaves nunca entram no repositório: ficam em variáveis de ambiente.
 
@@ -82,7 +90,7 @@ O código fica separado por assunto, e dentro de cada assunto pelas camadas `Con
 
 ```
 src/main/java/com/popcollection/api/
-├── config/    segurança, CORS, cache (ETag), Swagger, relógio
+├── config/    segurança, limite de chamadas, CORS, cache (ETag), Swagger, relógio
 ├── common/    erros, páginas, leitura e validação dos campos enviados
 ├── auth/      regras do token do Supabase, usuário logado e exclusão da conta no Auth
 ├── card/      /api/cards: cadastrar (um ou vários), editar, editar em lote, apagar
