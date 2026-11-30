@@ -30,6 +30,7 @@ public class StorageClient {
 
     /** O bucket privado das fotos (o mesmo do schema.sql). */
     public static final String BUCKET = "photocards";
+    private static final int POR_LISTAGEM = 1000;
 
     private final RestClient http;
     private final String storageUrl;
@@ -107,6 +108,34 @@ public class StorageClient {
                 .toBodilessEntity());
     }
 
+    /**
+     * Os arquivos guardados numa pasta do bucket (só aquele nível, sem as subpastas),
+     * já com o caminho completo. Lê em partes de 1.000.
+     */
+    public List<String> listar(String pasta) {
+        String prefixo = pasta.endsWith("/") ? pasta : pasta + "/";
+        List<String> arquivos = new java.util.ArrayList<>();
+        for (int offset = 0; ; offset += POR_LISTAGEM) {
+            int inicio = offset;
+            List<ItemListado> r = chamar(() -> http.post()
+                    .uri("/object/list/" + BUCKET)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(Map.of("prefix", prefixo, "limit", POR_LISTAGEM, "offset", inicio))
+                    .retrieve()
+                    .body(new org.springframework.core.ParameterizedTypeReference<List<ItemListado>>() {
+                    }));
+            if (r == null) {
+                break;
+            }
+            // as subpastas voltam na lista sem id
+            r.stream().filter(i -> i.id() != null && i.name() != null).forEach(i -> arquivos.add(prefixo + i.name()));
+            if (r.size() < POR_LISTAGEM) {
+                break;
+            }
+        }
+        return arquivos;
+    }
+
     private <T> T chamar(java.util.function.Supplier<T> chamada) {
         if (!configurado) {
             throw new FotosIndisponiveis("As fotos ainda não estão ligadas na API (falta a chave SUPABASE_SECRET_KEY).");
@@ -127,6 +156,10 @@ public class StorageClient {
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     record RespostaEnvio(String url) {
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record ItemListado(String name, String id) {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)

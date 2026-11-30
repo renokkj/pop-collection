@@ -93,4 +93,17 @@ class StorageClientTest {
                 .isInstanceOf(FotosIndisponiveis.class)
                 .hasMessageContaining("SUPABASE_SECRET_KEY");
     }
+
+    @Test
+    void listarDevolveOsArquivosComOCaminhoCompletoSemAsSubpastas() {
+        storage.expect(requestTo(BASE + "/object/list/photocards"))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(content().json("{\"prefix\":\"u1/\",\"limit\":1000,\"offset\":0}"))
+                .andRespond(withSuccess("""
+                        [{"name":"pastas","id":null},{"name":"a.jpg","id":"f1"},{"name":"b.jpg","id":"f2"}]
+                        """, MediaType.APPLICATION_JSON));
+
+        assertThat(cliente.listar("u1")).containsExactly("u1/a.jpg", "u1/b.jpg");
+        storage.verify();
+    }
 }

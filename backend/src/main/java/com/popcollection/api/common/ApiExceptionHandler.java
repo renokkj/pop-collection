@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.ErrorResponse;
 
+import com.popcollection.api.auth.ContaIndisponivel;
 import com.popcollection.api.foto.FotosIndisponiveis;
 
 /**
@@ -77,6 +78,13 @@ public class ApiExceptionHandler {
     ProblemDetail handleFotos(FotosIndisponiveis ex) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());
         problem.setTitle("Fotos indisponíveis");
+        return problem;
+    }
+
+    @ExceptionHandler(ContaIndisponivel.class)
+    ProblemDetail handleConta(ContaIndisponivel ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());
+        problem.setTitle("Conta indisponível");
         return problem;
     }
 

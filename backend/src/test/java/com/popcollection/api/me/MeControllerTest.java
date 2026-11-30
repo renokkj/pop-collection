@@ -31,6 +31,9 @@ class MeControllerTest {
     @MockitoBean
     MeService service;
 
+    @MockitoBean
+    ContaService conta;
+
     @Test
     void semTokenRecebe401() throws Exception {
         mvc.perform(get("/api/me")).andExpect(status().isUnauthorized());

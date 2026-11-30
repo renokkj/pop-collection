@@ -113,6 +113,26 @@ public class FotoService {
         }
     }
 
+    /**
+     * Todas as fotos da pessoa no Storage (cards, capas de pasta e perfil), inclusive envios
+     * que nunca chegaram a ser salvos. Usado antes de excluir a conta.
+     */
+    public Set<String> todasDaPessoa(UUID dono) {
+        Set<String> todas = new LinkedHashSet<>();
+        for (String pasta : Set.copyOf(PASTAS.values())) {
+            todas.addAll(storage.listar(dono + "/" + pasta));
+        }
+        return todas;
+    }
+
+    /** Apaga do Storage, em partes, fotos que já não pertencem a ninguém (a conta foi excluída). */
+    public void apagarDeVez(Collection<String> paths) {
+        List<String> lista = List.copyOf(paths);
+        for (int i = 0; i < lista.size(); i += MAXIMO_PARA_APAGAR) {
+            storage.apagar(lista.subList(i, Math.min(lista.size(), i + MAXIMO_PARA_APAGAR)));
+        }
+    }
+
     private int apagarSoltas(Collection<String> paths) {
         Set<String> emUso = fotos.emUso(paths);
         List<String> soltas = new ArrayList<>(paths.stream().filter(p -> !emUso.contains(p)).toList());
