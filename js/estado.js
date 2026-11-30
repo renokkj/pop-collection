@@ -27,6 +27,7 @@ export const estado = {
   myFollowing: null, // quem você segue (para "Quem você segue" na pesquisa)
   notifRows: [], // avisos
   unreadN: 0,
+  offline: null, // sem internet: quando foi guardada a cópia que está na tela (ms)
 };
 try { const t = localStorage.getItem("pc-tab"); if (["pay", "arr", "col"].includes(t)) estado.tab = t; } catch (e) {}
 try { if (localStorage.getItem("pc-colview") === "groups") estado.colView = "groups"; } catch (e) {}

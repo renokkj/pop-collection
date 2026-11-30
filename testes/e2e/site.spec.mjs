@@ -1,7 +1,7 @@
 // Fluxos principais do site, do clique até o banco: site de verdade + API de verdade + PostgreSQL.
 // Só o Supabase (login e Storage das fotos) é de mentira; veja servidor.mjs.
 import { readFileSync } from "node:fs";
-import { test, expect, entrarComContaNova, irPara, novo, prepararPagina, sql, FOTO } from "./ajuda.mjs";
+import { test, expect, entrarComContaNova, irPara, novo, prepararPagina, sql, FOTO, SUPABASE_JS } from "./ajuda.mjs";
 
 test("registrar uma compra e ver os totais", async ({ page }) => {
   await entrarComContaNova(page, "Luna");
@@ -190,4 +190,66 @@ test("baixar os próprios dados e excluir a conta", async ({ page }) => {
   await page.locator("#aPass").fill(conta.senha);
   await page.locator("#aSubmit").click();
   await expect(page.locator("#aMsg")).toHaveText("E-mail ou senha incorretos.");
+});
+
+test.describe("sem internet", () => {
+  test.use({ serviceWorkers: "allow" });
+
+  test("abre com a última cópia, com as fotos, e não deixa gravar", async ({ page, context }) => {
+    // o supabase-js do CDN também para o service worker (que não passa pelo page.route)
+    await context.route("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js",
+      (r) => r.fulfill({ body: SUPABASE_JS, contentType: "text/javascript", headers: { "Access-Control-Allow-Origin": "*" } }));
+    await context.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+    await entrarComContaNova(page, "Nara");
+    await novo(page, "binder");
+    const form = page.locator("#binderDialog");
+    const card = form.locator("#bdEntries .entry");
+    await card.locator("input[type=file]").setInputFiles(FOTO);
+    await card.getByLabel("Nome do photocard").fill("Karina · Dirty Work");
+    await card.getByLabel("Grupo de K-pop").fill("aespa");
+    await form.getByRole("button", { name: "Adicionar ao Binder" }).click();
+    await expect(form).toBeHidden();
+
+    // com internet: recarrega, o service worker assume e guarda o site e a foto
+    await page.reload();
+    await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBeTruthy();
+    await page.reload();
+    await irPara(page, "binder");
+    const foto = page.locator("#bGrid img").first();
+    await expect.poll(() => foto.evaluate((img) => img.complete && img.naturalWidth)).toBeGreaterThan(0);
+
+    // sem internet: abre do mesmo jeito, com o aviso, o card e a foto
+    await context.setOffline(true);
+    await page.reload();
+    await expect(page.locator("#notice")).toContainText("Sem internet: mostrando a cópia de");
+    await irPara(page, "binder");
+    await expect(page.locator("#bGrid").getByRole("button", { name: "Karina · Dirty Work" })).toBeVisible();
+    await expect.poll(() => page.locator("#bGrid img").first().evaluate((img) => img.complete && img.naturalWidth)).toBeGreaterThan(0);
+
+    // gravar fica desligado
+    await expect(page.locator(".is-offline")).toHaveCount(1);
+    expect(await page.evaluate(() => import("./js/api.js").then((m) => m.api("/api/cards", { method: "POST", body: { name: "x" } })).then(() => "gravou", (e) => e.problem.detail)))
+      .toBe("Sem internet. Tente de novo quando a conexão voltar.");
+
+    // mesmo com o login vencido, abre a última conta deste aparelho para ver
+    await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("sb-")).forEach((k) => localStorage.removeItem(k)));
+    await page.reload();
+    await irPara(page, "binder");
+    await expect(page.locator("#bGrid").getByRole("button", { name: "Karina · Dirty Work" })).toBeVisible();
+
+    // a internet voltou, mas o login venceu: volta para a tela de entrar
+    await context.setOffline(false);
+    await expect(page.locator("#aSubmit")).toBeVisible();
+  });
+
+  test("sair da conta apaga a cópia guardada", async ({ page }) => {
+    await entrarComContaNova(page, "Olga");
+    await expect.poll(() => page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("pc-offline-")).length)).toBe(2);
+    await irPara(page, "perfil");
+    await page.locator("#secPerfil").getByRole("button", { name: "Configurações" }).click();
+    await page.locator("#settingsDialog").getByRole("button", { name: "Sair da conta" }).click();
+    await expect(page.locator("#aSubmit")).toBeVisible();
+    expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("pc-offline-")).length)).toBe(0);
+    expect(await page.evaluate(() => caches.has("pc-fotos"))).toBe(false);
+  });
 });

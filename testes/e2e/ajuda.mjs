@@ -6,7 +6,7 @@ import { test as base, expect } from "@playwright/test";
 
 const require = createRequire(import.meta.url);
 // a mesma versão do supabase-js que o index.html pede ao CDN (o integrity do index.html confere o arquivo)
-const SUPABASE_JS = readFileSync(require.resolve("@supabase/supabase-js/dist/umd/supabase.js"));
+export const SUPABASE_JS = readFileSync(require.resolve("@supabase/supabase-js/dist/umd/supabase.js"));
 const SUPABASE_FALSO = "http://127.0.0.1:54321";
 
 /** Prepara uma aba: supabase-js sem CDN, sem fontes externas, e guarda os erros de JavaScript. */

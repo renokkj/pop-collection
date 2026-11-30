@@ -16,6 +16,8 @@ export default defineConfig({
     timezoneId: "America/Sao_Paulo",
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
+    // o service worker (sw.js) só liga no teste "sem internet", para os outros verem a rede de verdade
+    serviceWorkers: "block",
   },
   projects: [
     { name: "computador", use: { ...devices["Desktop Chrome"] } },

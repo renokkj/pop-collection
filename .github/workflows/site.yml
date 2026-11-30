@@ -3,9 +3,9 @@ name: Site
 on:
   push:
     branches: [main]
-    paths: ["index.html", "style.css", "js/**", "testes/**", "backend/**", "supabase/**", ".github/workflows/site.yml"]
+    paths: ["index.html", "style.css", "sw.js", "js/**", "testes/**", "backend/**", "supabase/**", ".github/workflows/site.yml"]
   pull_request:
-    paths: ["index.html", "style.css", "js/**", "testes/**", "backend/**", "supabase/**", ".github/workflows/site.yml"]
+    paths: ["index.html", "style.css", "sw.js", "js/**", "testes/**", "backend/**", "supabase/**", ".github/workflows/site.yml"]
 
 permissions:
   contents: read

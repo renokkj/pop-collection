@@ -11,6 +11,7 @@ import { openSetup } from "./perfil.js";
 import { loadNotifs } from "./social.js";
 import { applyHash } from "./telas.js";
 import { render } from "./render.js";
+import { apagarCopias, lerCopia, semInternet } from "./offline.js";
 
 // ---------- login / cadastro ----------
 let mode = "login";
@@ -73,6 +74,7 @@ $("resetForm").addEventListener("submit", async (e) => {
 // Sair: apaga a sessão deste aparelho. Se o Supabase não responder (rede, sessão travada),
 // limpa a sessão guardada no navegador e recarrega, para nunca ficar logada sem querer.
 export const logout = async () => {
+  await apagarCopias(); // a cópia guardada para usar sem internet sai junto
   const forceOut = () => {
     try { Object.keys(localStorage).filter((k) => k.startsWith("sb-")).forEach((k) => localStorage.removeItem(k)); } catch (e) {}
     location.replace(location.pathname);
@@ -93,14 +95,19 @@ sb.auth.onAuthStateChange((event, session) => {
 
 // Antes do app: o perfil, pela API. Sem perfil (404), a pessoa cria o @username primeiro.
 // Se a API não responder, o app abre mesmo assim, com um aviso.
-async function enterApp() {
+export async function enterApp() {
   const me = estado.user;
   show("appView");
   estado.loading = true; render();
   const slow = setTimeout(() => notice("Acordando o servidor do Pop Collection… pode levar até um minuto."), 5000);
   let failed = false;
   try { estado.profile = await api("/api/perfil"); }
-  catch (err) { estado.profile = null; failed = err.status !== 404; }
+  catch (err) {
+    estado.profile = null; failed = err.status !== 404;
+    // sem internet: o perfil da última cópia
+    const copia = semInternet(err) && lerCopia(me.id);
+    if (copia && copia.perfil) { estado.profile = copia.perfil; failed = false; }
+  }
   finally { clearTimeout(slow); }
   if (estado.user !== me) return;
   if (!estado.profile && !failed) { openSetup(); return; }

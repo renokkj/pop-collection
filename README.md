@@ -85,6 +85,7 @@ O app tem cinco seções: **Início**, **Compras**, **Binder**, **Wishlist** e *
 - **Visual Y2K em roxo**, com vidro, brilho e molduras nos photocards.
 - **Tema claro e escuro**, conforme o dispositivo.
 - **Instalar como app:** no celular ou no computador, adicione o site à tela inicial.
+- **Sem internet:** o app abre com a última cópia da sua coleção e as fotos que você já viu, com um aviso de quando ela é. Registrar e editar voltam quando a conexão voltar. Ao sair da conta, a cópia é apagada do aparelho.
 
 ## Como funciona
 
@@ -212,9 +213,10 @@ Os totais do app somam só os cards com `kind = 'compra'`.
 | --- | --- |
 | [`index.html`](index.html) | Telas de login e do app (Início, Compras, Binder, Wishlist, Financeiro, Perfil e Colecionadores) e as janelas de cadastro, grupos, pastas, detalhes, perfil e avisos |
 | [`style.css`](style.css) | Visual Y2K em roxo, com vidro e brilho (temas claro e escuro) |
-| [`js/`](js) | O app, dividido por assunto: `api.js` (chamadas à API), `estado.js` (o que as telas compartilham), `contas.js` (regras de dinheiro), `fotos.js`, e um arquivo por tela (`compras.js`, `binder.js`, `financeiro.js`, `perfil.js`...). Começa em `main.js` |
+| [`js/`](js) | O app, dividido por assunto: `api.js` (chamadas à API), `estado.js` (o que as telas compartilham), `contas.js` (regras de dinheiro), `fotos.js`, `offline.js` (a cópia para usar sem internet), e um arquivo por tela (`compras.js`, `binder.js`, `financeiro.js`, `perfil.js`...). Começa em `main.js` |
 | [`testes/`](testes) | Casos das contas de dinheiro em `casos-financeiro.json`, testados no site (`node --test "testes/*.test.mjs"`) e na API, para as duas darem sempre o mesmo resultado |
 | [`testes/e2e/`](testes/e2e) | Testes do site no navegador com Playwright (compra, grupo, pasta com foto e seguir), no computador e no celular, contra a API e um PostgreSQL de verdade (veja o [README](testes/e2e/README.md)) |
+| [`sw.js`](sw.js) | Service worker: guarda os arquivos do site e as fotos já vistas para o app abrir sem internet |
 | [`config.js`](config.js) | Endereço da API e URL e chave pública do Supabase (só para o login) |
 | [`backend/`](backend) | A API em Java + Spring Boot, com os testes e o Dockerfile (veja o [README da API](backend/README.md)) |
 | [`render.yaml`](render.yaml) | Como o Render publica a API |
