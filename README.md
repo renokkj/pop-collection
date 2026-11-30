@@ -11,6 +11,7 @@ Controle as compras, os pagamentos e a chegada dos seus photocards, monte o Bind
 [![Testes da API](https://github.com/renokkj/pop-collection/actions/workflows/backend.yml/badge.svg?branch=main)](https://github.com/renokkj/pop-collection/actions/workflows/backend.yml)
 [![Cobertura da API](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/renokkj/pop-collection/selos/cobertura.json)](https://github.com/renokkj/pop-collection/actions/workflows/backend.yml)
 [![Testes do site](https://github.com/renokkj/pop-collection/actions/workflows/site.yml/badge.svg?branch=main)](https://github.com/renokkj/pop-collection/actions/workflows/site.yml)
+[![CodeQL](https://github.com/renokkj/pop-collection/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/renokkj/pop-collection/actions/workflows/codeql.yml)
 
 ![HTML5](https://img.shields.io/badge/HTML5-E34F26?logo=html5&logoColor=white)
 ![CSS3](https://img.shields.io/badge/CSS3-1572B6)
@@ -205,6 +206,7 @@ Os totais do app somam só os cards com `kind = 'compra'`.
 - Quem visita um perfil recebe só foto, nome, grupo e pasta dos cards visíveis, nunca valores, vendedor ou compras.
 - O bucket de fotos é privado, e as fotos são exibidas por links temporários que a API só entrega para quem pode ver.
 - O RLS continua ligado em todas as tabelas, sem nenhuma regra para o site: mesmo uma permissão dada por engano não mostraria nenhuma linha.
+- O CodeQL procura falhas no Java e no JavaScript a cada mudança, e o Dependabot abre PRs para atualizar as bibliotecas toda semana (e na hora, se alguma tiver falha de segurança).
 - Senhas e chaves secretas ficam em variáveis de ambiente (arquivo `.env` local e painel do Render), **nunca** no repositório.
 
 ## Arquivos

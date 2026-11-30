@@ -1,0 +1,34 @@
+# Dependabot: confere as bibliotecas toda segunda e abre um PR com as atualizações.
+# As pequenas (minor e patch) de cada parte chegam juntas num PR só; as grandes (major), uma por PR.
+# Falhas de segurança viram PR na hora (ligue "Dependabot security updates" em Settings → Code security).
+# O supabase-js do index.html (CDN) fica de fora: o Dependabot não lê HTML.
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: /backend
+    schedule: { interval: weekly, day: monday, time: "09:00", timezone: America/Sao_Paulo }
+    commit-message: { prefix: "API: atualiza" }
+    groups:
+      api:
+        update-types: [minor, patch]
+
+  - package-ecosystem: docker
+    directory: /backend
+    schedule: { interval: weekly, day: monday, time: "09:00", timezone: America/Sao_Paulo }
+    commit-message: { prefix: "Docker: atualiza" }
+
+  - package-ecosystem: npm
+    directory: /testes/e2e
+    schedule: { interval: weekly, day: monday, time: "09:00", timezone: America/Sao_Paulo }
+    commit-message: { prefix: "Testes do site: atualiza" }
+    groups:
+      testes:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly, day: monday, time: "09:00", timezone: America/Sao_Paulo }
+    commit-message: { prefix: "CI: atualiza" }
+    groups:
+      acoes:
+        patterns: ["*"]
