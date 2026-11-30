@@ -10,6 +10,8 @@ Testes com [Playwright](https://playwright.dev) dos fluxos principais, no comput
 - sem internet: abrir com a última cópia e as fotos, não deixar gravar e apagar a cópia ao sair;
 - pesquisa com mais de 20 pessoas (botão "Ver mais") e perfil com mais de 120 cards, que chegam em partes.
 
+Qualquer erro de JavaScript ou bloqueio da Content-Security-Policy do `index.html` faz o teste falhar. O servidor dos testes troca, só na CSP, os endereços da API e do Supabase pelos locais.
+
 O site e a API são os de verdade, e os dados vão para um PostgreSQL preparado como o do Supabase. Só o Supabase é de mentira ([`servidor.mjs`](servidor.mjs)): ele faz o login, assinando os tokens com o mesmo segredo que a API confere, e guarda as fotos em memória. Cada teste cria uma conta nova, então um não atrapalha o outro.
 
 No GitHub, eles rodam sozinhos no workflow **Site** (job "Testes no navegador"). Se algum falhar, o relatório com capturas de tela fica anexado à execução.

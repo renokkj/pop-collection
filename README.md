@@ -207,6 +207,7 @@ Os totais do app somam só os cards com `kind = 'compra'`.
 - O bucket de fotos é privado, e as fotos são exibidas por links temporários que a API só entrega para quem pode ver.
 - O RLS continua ligado em todas as tabelas, sem nenhuma regra para o site: mesmo uma permissão dada por engano não mostraria nenhuma linha.
 - A API limita quantas chamadas cada conta (e cada IP, sem login) pode fazer por minuto, e responde 429 com o tempo de espera quando passa disso.
+- O site tem uma Content-Security-Policy: o navegador só carrega scripts do próprio site e do CDN do supabase-js (com `integrity`), e só conversa com a API e com o Supabase. Um script injetado ou um endereço estranho é bloqueado. Os testes conferem a regra ([`testes/seguranca.test.mjs`](testes/seguranca.test.mjs)) e falham se algo do site for bloqueado por ela.
 - O CodeQL procura falhas no Java e no JavaScript a cada mudança, e o Dependabot abre PRs para atualizar as bibliotecas toda semana (e na hora, se alguma tiver falha de segurança).
 - Senhas e chaves secretas ficam em variáveis de ambiente (arquivo `.env` local e painel do Render), **nunca** no repositório.
 

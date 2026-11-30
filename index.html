@@ -2,6 +2,9 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<!-- só deixa o navegador carregar e chamar o que o site usa (o servidor dos testes troca os endereços pelos locais) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com 'sha256-1Mru9CvrEejUbbdqdsSRy3NqWCF67um1XCCn1O0CYG8='; font-src https://fonts.gstatic.com; img-src 'self' blob: data: https://giimoieqyosmklpdhhfn.supabase.co; connect-src 'self' https://pop-collection-api.onrender.com https://giimoieqyosmklpdhhfn.supabase.co wss://giimoieqyosmklpdhhfn.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Pop Collection</title>
 <meta name="description" content="Controle as compras, os pagamentos e a chegada dos seus photocards, monte o Binder e a Wishlist e siga outros colecionadores.">
@@ -580,6 +583,6 @@
 <!-- integrity: o navegador só roda o arquivo se ele for exatamente este (protege se o CDN for adulterado) -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
 <script src="config.js?v=27"></script>
-<script type="module" src="js/main.js?v=36"></script>
+<script type="module" src="js/main.js?v=37"></script>
 </body>
 </html>

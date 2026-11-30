@@ -17,6 +17,8 @@ export function el(tag, attrs = {}, ...kids) {
     if (k === "class") n.className = v;
     else if (k === "text") n.textContent = v;
     else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    // pelo CSSOM, que a Content-Security-Policy deixa (um atributo style="..." seria bloqueado)
+    else if (k === "style") n.style.cssText = v;
     else if (v !== false && v != null) n.setAttribute(k, v);
   }
   for (const k of kids) if (k != null) n.append(k);

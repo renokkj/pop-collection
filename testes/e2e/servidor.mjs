@@ -23,12 +23,20 @@ const PG = { PGHOST: "127.0.0.1", PGPORT: "5432", PGUSER: "postgres", PGPASSWORD
 const TIPOS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".webmanifest": "application/manifest+json", ".json": "application/json" };
 const CONFIG = `window.PHOTOCARDS_CONFIG = { SUPABASE_URL: "${SUPABASE_URL}", SUPABASE_ANON_KEY: "chave-anon-de-teste", API_URL: "${API_URL}" };\n`;
 
+const INDEX = join(RAIZ, "index.html");
+// a Content-Security-Policy do index.html libera a API e o Supabase de verdade; aqui eles são os locais
+const comEnderecosLocais = (html) => html
+  .replaceAll("https://pop-collection-api.onrender.com", API_URL)
+  .replaceAll("wss://giimoieqyosmklpdhhfn.supabase.co", SUPABASE_URL.replace("http", "ws"))
+  .replaceAll("https://giimoieqyosmklpdhhfn.supabase.co", SUPABASE_URL);
+
 createServer(async (req, res) => {
   const caminho = decodeURIComponent(new URL(req.url, "http://x").pathname);
   if (caminho === "/config.js") return enviar(res, 200, CONFIG, "text/javascript");
   const arquivo = normalize(join(RAIZ, caminho === "/" ? "index.html" : caminho));
   if (!arquivo.startsWith(RAIZ) || arquivo.includes("node_modules")) return enviar(res, 404, "");
   try {
+    if (arquivo === INDEX) return enviar(res, 200, comEnderecosLocais(await readFile(arquivo, "utf8")), "text/html");
     enviar(res, 200, await readFile(arquivo), TIPOS[extname(arquivo)] || "application/octet-stream");
   } catch {
     enviar(res, 404, "não achei");
@@ -64,7 +72,9 @@ createServer(async (req, res) => {
     await supabase(req, res);
   } catch (e) {
     console.error(e);
-    enviar(res, 500, { error: String(e.message || e) });
+    // o erro completo fica no terminal; quem chamou só fica sabendo que deu erro
+    console.error(e);
+    enviar(res, 500, { error: "erro interno do Supabase de mentira" });
   }
 }).listen(SUPABASE_PORTA, "127.0.0.1");
 
