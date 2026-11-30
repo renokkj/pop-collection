@@ -8,13 +8,16 @@ import { test as base, expect } from "@playwright/test";
 const require = createRequire(import.meta.url);
 // a mesma versão do supabase-js que o index.html pede ao CDN (o integrity do index.html confere o arquivo)
 export const SUPABASE_JS = readFileSync(require.resolve("@supabase/supabase-js/dist/umd/supabase.js"));
+const { version: VERSAO_SUPABASE } = JSON.parse(readFileSync(require.resolve("@supabase/supabase-js/package.json")));
+/** Endereço do supabase-js no CDN, na versão do package.json (o index.html tem que pedir a mesma) */
+export const SUPABASE_CDN = `https://cdn.jsdelivr.net/npm/@supabase/supabase-js@${VERSAO_SUPABASE}/dist/umd/supabase.js`;
 const SUPABASE_FALSO = "http://127.0.0.1:54321";
 /** Google Fonts (CSS e arquivos): nos testes, as fontes não são baixadas */
 export const FONTES = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
 
 /** Prepara uma aba: supabase-js sem CDN, sem fontes externas, e guarda os erros de JavaScript. */
 export async function prepararPagina(page) {
-  await page.route("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js",
+  await page.route(SUPABASE_CDN,
     (r) => r.fulfill({ body: SUPABASE_JS, contentType: "text/javascript", headers: { "Access-Control-Allow-Origin": "*" } }));
   await page.route(FONTES, (r) => r.abort());
   const erros = [];

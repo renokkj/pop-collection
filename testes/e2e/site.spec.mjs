@@ -1,7 +1,7 @@
 // Fluxos principais do site, do clique até o banco: site de verdade + API de verdade + PostgreSQL.
 // Só o Supabase (login e Storage das fotos) é de mentira; veja servidor.mjs.
 import { readFileSync } from "node:fs";
-import { test, expect, entrarComContaNova, irPara, novo, prepararPagina, sql, FOTO, SUPABASE_JS, FONTES } from "./ajuda.mjs";
+import { test, expect, entrarComContaNova, irPara, novo, prepararPagina, sql, FOTO, SUPABASE_JS, SUPABASE_CDN, FONTES } from "./ajuda.mjs";
 
 test("registrar uma compra e ver os totais", async ({ page }) => {
   await entrarComContaNova(page, "Luna");
@@ -197,7 +197,7 @@ test.describe("sem internet", () => {
 
   test("abre com a última cópia, com as fotos, e não deixa gravar", async ({ page, context }) => {
     // o supabase-js do CDN também para o service worker (que não passa pelo page.route)
-    await context.route("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js",
+    await context.route(SUPABASE_CDN,
       (r) => r.fulfill({ body: SUPABASE_JS, contentType: "text/javascript", headers: { "Access-Control-Allow-Origin": "*" } }));
     await context.route(FONTES, (r) => r.abort());
     await entrarComContaNova(page, "Nara");

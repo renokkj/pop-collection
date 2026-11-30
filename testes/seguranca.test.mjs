@@ -43,3 +43,11 @@ test("scripts de fora só do CDN, e com integrity", () => {
     assert.match(resto, /integrity="sha384-/, `${src} precisa de integrity`);
   }
 });
+
+test("o supabase-js do index.html é a mesma versão dos testes (e a que o Dependabot atualiza)", () => {
+  const { devDependencies } = JSON.parse(readFileSync(new URL("./e2e/package.json", import.meta.url), "utf8"));
+  const versao = devDependencies["@supabase/supabase-js"];
+  assert.match(html, new RegExp(`@supabase/supabase-js@${versao.replace(/\./g, "\\.")}/dist/umd/supabase\\.js"`),
+    `o index.html pede outra versão do supabase-js: troque para @${versao} e atualize o integrity ` +
+    "(openssl dgst -sha384 -binary testes/e2e/node_modules/@supabase/supabase-js/dist/umd/supabase.js | base64)");
+});

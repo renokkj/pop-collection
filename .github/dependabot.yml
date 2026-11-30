@@ -1,7 +1,8 @@
 # Dependabot: confere as bibliotecas toda segunda e abre um PR com as atualizações.
 # As pequenas (minor e patch) de cada parte chegam juntas num PR só; as grandes (major), uma por PR.
 # Falhas de segurança viram PR na hora (ligue "Dependabot security updates" em Settings → Code security).
-# O supabase-js do index.html (CDN) fica de fora: o Dependabot não lê HTML.
+# O supabase-js do index.html (CDN) o Dependabot não lê: ele atualiza o dos testes, e o teste
+# testes/seguranca.test.mjs falha até o index.html pedir a mesma versão (com o integrity novo).
 version: 2
 updates:
   - package-ecosystem: maven
@@ -16,6 +17,12 @@ updates:
     directory: /backend
     schedule: { interval: weekly, day: monday, time: "09:00", timezone: America/Sao_Paulo }
     commit-message: { prefix: "Docker: atualiza" }
+    # o projeto é Java 21 (LTS): trocar de Java é decisão nossa, não do Dependabot
+    ignore:
+      - dependency-name: eclipse-temurin
+        update-types: [version-update:semver-major]
+      # a tag "3.9-eclipse-temurin-21" traz o Java no fim, então qualquer troca mudaria o Java
+      - dependency-name: maven
 
   - package-ecosystem: npm
     directory: /testes/e2e
