@@ -1,23 +1,33 @@
-// Seus dados (na janela Editar perfil): baixar tudo numa planilha e excluir a conta.
+// Configurações (no Perfil): a conta, sair, baixar os próprios dados numa planilha e excluir a conta.
 import { $, toast } from "./base.js";
 import { api } from "./api.js";
+import { estado } from "./estado.js";
 import { authMsg, logout } from "./login.js";
 import { today } from "./telas.js";
 
 const CONFIRMA = "EXCLUIR";
 const EXCLUIDA = "pop-conta-excluida";
+const dlg = $("settingsDialog");
 let busy = false;
 
-// volta ao começo toda vez que a janela abre
-export function resetDataBox() {
-  $("peDelBox").hidden = true; $("peDelete").setAttribute("aria-expanded", "false");
-  $("peDelIn").value = ""; $("peDelGo").disabled = true;
+function resetDelete() {
+  $("stDelBox").hidden = true; $("stDelete").setAttribute("aria-expanded", "false");
+  $("stDelIn").value = ""; $("stDelGo").disabled = true;
 }
-export const deletingAccount = () => busy;
+export function openSettings() {
+  $("stEmail").textContent = (estado.user && estado.user.email) || "";
+  resetDelete();
+  if (!dlg.open) dlg.showModal();
+}
+const closeSettings = () => { if (!busy && dlg.open) dlg.close(); };
+$("stClose").addEventListener("click", closeSettings);
+dlg.addEventListener("cancel", (e) => { if (busy) e.preventDefault(); });
+dlg.addEventListener("click", (e) => { if (e.target === dlg) closeSettings(); });
+$("stLogout").addEventListener("click", () => { if (dlg.open) dlg.close(); logout(); });
 
-$("peExport").addEventListener("click", async () => {
+$("stExport").addEventListener("click", async () => {
   if (busy) return;
-  const btn = $("peExport");
+  const btn = $("stExport");
   busy = true; btn.disabled = true; btn.textContent = "Preparando…";
   try {
     const csv = await api("/api/me/dados.csv", { raw: true });
@@ -31,19 +41,18 @@ $("peExport").addEventListener("click", async () => {
   } finally { busy = false; btn.disabled = false; btn.textContent = "Baixar meus dados"; }
 });
 
-$("peDelete").addEventListener("click", () => {
-  const open = $("peDelBox").hidden;
-  if (!open) return resetDataBox();
-  $("peDelBox").hidden = false; $("peDelete").setAttribute("aria-expanded", "true");
-  $("peDelIn").focus();
+$("stDelete").addEventListener("click", () => {
+  if (!$("stDelBox").hidden) return resetDelete();
+  $("stDelBox").hidden = false; $("stDelete").setAttribute("aria-expanded", "true");
+  $("stDelIn").focus();
 });
-$("peDelCancel").addEventListener("click", () => { resetDataBox(); $("peDelete").focus(); });
-$("peDelIn").addEventListener("input", () => { $("peDelGo").disabled = $("peDelIn").value.trim().toUpperCase() !== CONFIRMA; });
-$("peDelIn").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); if (!$("peDelGo").disabled) $("peDelGo").click(); } });
+$("stDelCancel").addEventListener("click", () => { resetDelete(); $("stDelete").focus(); });
+$("stDelIn").addEventListener("input", () => { $("stDelGo").disabled = $("stDelIn").value.trim().toUpperCase() !== CONFIRMA; });
+$("stDelIn").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); if (!$("stDelGo").disabled) $("stDelGo").click(); } });
 
-$("peDelGo").addEventListener("click", async () => {
-  if (busy || $("peDelIn").value.trim().toUpperCase() !== CONFIRMA) return;
-  const btn = $("peDelGo");
+$("stDelGo").addEventListener("click", async () => {
+  if (busy || $("stDelIn").value.trim().toUpperCase() !== CONFIRMA) return;
+  const btn = $("stDelGo");
   busy = true; btn.disabled = true; btn.textContent = "Excluindo…";
   try {
     await api("/api/me", { method: "DELETE", body: { confirmacao: CONFIRMA } });
@@ -54,8 +63,8 @@ $("peDelGo").addEventListener("click", async () => {
   }
   // a conta já não existe: sai deste aparelho e mostra o aviso no login
   try { sessionStorage.setItem(EXCLUIDA, "1"); } catch (e) {}
-  const dlg = $("profileDialog"); if (dlg.open) dlg.close();
   busy = false;
+  if (dlg.open) dlg.close();
   await logout();
   showDeletedMsg();
 });

@@ -158,8 +158,10 @@ test("baixar os próprios dados e excluir a conta", async ({ page }) => {
   await expect(form).toBeHidden();
 
   await irPara(page, "perfil");
-  await page.locator("#secPerfil").getByRole("button", { name: "Editar", exact: true }).click();
-  const janela = page.locator("#profileDialog");
+  await expect(page.locator("#prof")).not.toContainText("null"); // sem grupos favoritos, nada de "null" na tela
+  await page.locator("#secPerfil").getByRole("button", { name: "Configurações" }).click();
+  const janela = page.locator("#settingsDialog");
+  await expect(janela.getByText(conta.email)).toBeVisible();
 
   // a planilha vem com a compra e no formato do Excel em português
   const [download] = await Promise.all([page.waitForEvent("download"), janela.getByRole("button", { name: "Baixar meus dados" }).click()]);

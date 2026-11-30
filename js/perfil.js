@@ -2,12 +2,13 @@
 import { $, el, show, toast } from "./base.js";
 import { api } from "./api.js";
 import { estado } from "./estado.js";
-import { authMsg, logout } from "./login.js";
+import { authMsg } from "./login.js";
 import { loadAll } from "./dados.js";
 import { radio } from "./cadastro.js";
 import { SCOPE_NAME, openCard, scopeCards } from "./binder.js";
 import { loadNotifs, openFollowList, openNotifs, statBtn } from "./social.js";
 import { openProfileEdit } from "./visita.js";
+import { openSettings } from "./conta.js";
 import { linkBtn, plural } from "./telas.js";
 import { render } from "./render.js";
 
@@ -125,12 +126,12 @@ export function renderPerfil() {
       statBtn(estado.followN.seguidores, estado.followN.seguidores === 1 ? "seguidor" : "seguidores", () => openFollowList(p, "seguidores")),
       el("span", { class: "dot", "aria-hidden": "true", text: "·" }),
       statBtn(estado.followN.seguindo, "seguindo", () => openFollowList(p, "seguindo"))),
-    p.favorite_groups && p.favorite_groups.length ? el("div", { class: "chips" }, ...p.favorite_groups.map((g) => el("span", { class: "chip", text: g }))) : null,
+    p.favorite_groups && p.favorite_groups.length ? el("div", { class: "chips" }, ...p.favorite_groups.map((g) => el("span", { class: "chip", text: g }))) : "", // replaceChildren escreveria null como texto
     el("div", { class: "prof-btns" },
       el("button", { class: "pill", type: "button", text: "Editar", onclick: openProfileEdit }),
       el("button", { class: "pill pill-ghost pill-bell", type: "button", onclick: openNotifs, "aria-label": estado.unreadN ? plural(estado.unreadN, "aviso novo", "avisos novos") : "Avisos" },
         "Avisos", estado.unreadN ? el("b", { class: "bell-n", text: String(estado.unreadN) }) : null),
-      el("button", { class: "pill pill-ghost", type: "button", text: "Sair", onclick: logout })));
+      el("button", { class: "pill pill-ghost", type: "button", text: "Configurações", onclick: openSettings })));
   heroBg($("prof"), p);
   $("pRows").replaceChildren(profRow("binder", p.binder_visibility), profRow("wishlist", p.wishlist_visibility));
 }
