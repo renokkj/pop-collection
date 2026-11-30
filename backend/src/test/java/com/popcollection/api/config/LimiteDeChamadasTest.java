@@ -59,13 +59,31 @@ class LimiteDeChamadasTest {
     }
 
     @Test
-    void ipVemDoComecoDoXForwardedFor() {
+    void ipVemDoCloudflareENaoDoXForwardedFor() {
         MockHttpServletRequest req = new MockHttpServletRequest("GET", "/api/status");
         req.setRemoteAddr("10.0.0.1");
+        req.addHeader("X-Forwarded-For", "200.1.2.3");
+        // sem Cloudflare, vale a conexão: o X-Forwarded-For quem chama inventa
         assertThat(LimiteDeChamadas.ip(req)).isEqualTo("10.0.0.1");
 
-        req.addHeader("X-Forwarded-For", " 200.1.2.3 , 10.0.0.9");
-        assertThat(LimiteDeChamadas.ip(req)).isEqualTo("200.1.2.3");
+        req.addHeader("CF-Connecting-IP", " 189.4.5.6 ");
+        assertThat(LimiteDeChamadas.ip(req)).isEqualTo("189.4.5.6");
+    }
+
+    @Test
+    void trocarOXForwardedForNaoFogeDoLimite() throws Exception {
+        for (int i = 0; i < 4; i++) {
+            MockHttpServletRequest req = new MockHttpServletRequest("GET", "/api/status");
+            req.addHeader("CF-Connecting-IP", "189.4.5.6");
+            req.addHeader("X-Forwarded-For", "1.1.1." + i);
+            filtro.doFilter(req, new MockHttpServletResponse(), new MockFilterChain());
+        }
+        MockHttpServletRequest req = new MockHttpServletRequest("GET", "/api/status");
+        req.addHeader("CF-Connecting-IP", "189.4.5.6");
+        req.addHeader("X-Forwarded-For", "9.9.9.9");
+        MockHttpServletResponse res = new MockHttpServletResponse();
+        filtro.doFilter(req, res, new MockFilterChain());
+        assertThat(res.getStatus()).isEqualTo(429);
     }
 
     @Test

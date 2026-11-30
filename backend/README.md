@@ -80,7 +80,7 @@ A publicação no Render (plano gratuito) está descrita no [`render.yaml`](../r
 
 ### Limite de chamadas
 
-Quem passa do limite recebe `429 Too Many Requests`, com o cabeçalho `Retry-After` (segundos até poder tentar de novo) e a mensagem "Muitas chamadas seguidas. Espere alguns segundos e tente de novo.". A conta é feita por minuto do relógio, na memória da própria API ([`LimiteDeChamadas`](src/main/java/com/popcollection/api/config/LimiteDeChamadas.java)), logo depois do login: com token, pela conta; sem token, pelo IP. Os valores folgam bem o uso normal (cadastrar um grupo com 30 cards e fotos usa 31 envios de foto e 2 gravações) e só barram scripts e repetições sem fim.
+Quem passa do limite recebe `429 Too Many Requests`, com o cabeçalho `Retry-After` (segundos até poder tentar de novo) e a mensagem "Muitas chamadas seguidas. Espere alguns segundos e tente de novo.". A conta é feita por minuto do relógio, na memória da própria API ([`LimiteDeChamadas`](src/main/java/com/popcollection/api/config/LimiteDeChamadas.java)), logo depois do login: com token, pela conta; sem token, pelo IP (o `CF-Connecting-IP` que o Cloudflare do Render põe, que quem chama não consegue inventar). Os valores folgam bem o uso normal (cadastrar um grupo com 30 cards e fotos usa 31 envios de foto e 2 gravações) e só barram scripts e repetições sem fim.
 
 Senhas e chaves nunca entram no repositório: ficam em variáveis de ambiente.
 

@@ -108,11 +108,16 @@ public class LimiteDeChamadas extends OncePerRequestFilter {
         };
     }
 
-    /** No Render a chamada chega por um proxy, que põe o IP de quem chamou no começo do X-Forwarded-For. */
+    /**
+     * IP de quem chamou. No Render a chamada passa pelo Cloudflare, que põe o IP verdadeiro em
+     * {@code CF-Connecting-IP} (e troca qualquer valor que a pessoa tenha mandado nesse cabeçalho).
+     * O X-Forwarded-For não serve: quem chama pode escrever o que quiser no começo dele.
+     * Sem Cloudflare (no computador e nos testes), vale o endereço da conexão.
+     */
     static String ip(HttpServletRequest req) {
-        String encaminhado = req.getHeader("X-Forwarded-For");
-        if (encaminhado != null && !encaminhado.isBlank()) {
-            return encaminhado.split(",", 2)[0].trim();
+        String cloudflare = req.getHeader("CF-Connecting-IP");
+        if (cloudflare != null && !cloudflare.isBlank()) {
+            return cloudflare.trim();
         }
         return req.getRemoteAddr();
     }
