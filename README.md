@@ -81,6 +81,7 @@ O app tem cinco seções: **Início**, **Compras**, **Binder**, **Wishlist** e *
 - **Contas individuais:** seus cards, valores e compras só você edita e vê; os outros veem apenas o que você deixar visível no perfil.
 - **Botão + no celular:** em Compras, no Binder e na Wishlist ele abre o cadastro da seção; nas outras telas, mostra as opções. No computador, o mesmo fica no "+ Novo".
 - **Recuperar a senha** pelo link "Esqueci minha senha".
+- **Seus dados:** em Editar perfil, baixe todos os seus cards, valores e grupos numa planilha que abre no Excel e no Google Planilhas, ou exclua a conta com tudo o que há nela (é preciso digitar EXCLUIR para confirmar).
 - **Visual Y2K em roxo**, com vidro, brilho e molduras nos photocards.
 - **Tema claro e escuro**, conforme o dispositivo.
 - **Instalar como app:** no celular ou no computador, adicione o site à tela inicial.

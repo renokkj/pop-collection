@@ -1,5 +1,6 @@
 // Fluxos principais do site, do clique até o banco: site de verdade + API de verdade + PostgreSQL.
 // Só o Supabase (login e Storage das fotos) é de mentira; veja servidor.mjs.
+import { readFileSync } from "node:fs";
 import { test, expect, entrarComContaNova, irPara, novo, prepararPagina, sql, FOTO } from "./ajuda.mjs";
 
 test("registrar uma compra e ver os totais", async ({ page }) => {
@@ -144,4 +145,47 @@ test("pesquisa e perfil grandes chegam em partes", async ({ page, browser }) => 
   await irPara(page, `@${jiwoo.username}/binder`);
   await expect(page.locator("#vGrid").getByRole("button", { name: "Card 001" })).toBeVisible();
   await expect(page.locator("#vGrid").getByRole("button", { name: /^Card \d+$/ })).toHaveCount(130);
+});
+
+test("baixar os próprios dados e excluir a conta", async ({ page }) => {
+  const conta = await entrarComContaNova(page, "Lia");
+  await novo(page, "buy");
+  const form = page.locator("#addDialog");
+  await form.locator("#entries .entry").getByLabel("Nome do photocard").fill("Giselle · Supernova");
+  await form.locator("#entries .entry").getByLabel("Grupo de K-pop").fill("aespa");
+  await form.locator("#entries .entry").getByLabel("Preço (R$)").fill("42.5");
+  await form.getByRole("button", { name: "Registrar compra" }).click();
+  await expect(form).toBeHidden();
+
+  await irPara(page, "perfil");
+  await page.locator("#secPerfil").getByRole("button", { name: "Editar", exact: true }).click();
+  const janela = page.locator("#profileDialog");
+
+  // a planilha vem com a compra e no formato do Excel em português
+  const [download] = await Promise.all([page.waitForEvent("download"), janela.getByRole("button", { name: "Baixar meus dados" }).click()]);
+  expect(download.suggestedFilename()).toMatch(/^pop-collection-meus-dados-\d{4}-\d{2}-\d{2}\.csv$/);
+  const csv = readFileSync(await download.path(), "utf8");
+  expect(csv.startsWith("﻿Tipo;Nome;")).toBeTruthy();
+  expect(csv).toContain("Compra;Giselle · Supernova;");
+  expect(csv).toContain(";42,50;");
+
+  // excluir só funciona depois de digitar EXCLUIR
+  const id = sql(`select id from auth.users where email = '${conta.email}'`);
+  await janela.getByRole("button", { name: "Excluir minha conta" }).click();
+  const confirmar = janela.getByRole("button", { name: "Excluir para sempre" });
+  await janela.getByLabel("Para confirmar, digite EXCLUIR").fill("quero sair");
+  await expect(confirmar).toBeDisabled();
+  await janela.getByLabel("Para confirmar, digite EXCLUIR").fill("EXCLUIR");
+  await confirmar.click();
+
+  await expect(page.locator("#aMsg")).toHaveText("Sua conta foi excluída, com todos os seus dados e fotos.");
+  expect(sql(`select count(*) from auth.users where id = '${id}'`)).toBe("0");
+  expect(sql(`select count(*) from public.profiles where id = '${id}'`)).toBe("0");
+  expect(sql(`select count(*) from public.cards where user_id = '${id}'`)).toBe("0");
+
+  // e não dá mais para entrar com ela
+  await page.locator("#aEmail").fill(conta.email);
+  await page.locator("#aPass").fill(conta.senha);
+  await page.locator("#aSubmit").click();
+  await expect(page.locator("#aMsg")).toHaveText("E-mail ou senha incorretos.");
 });

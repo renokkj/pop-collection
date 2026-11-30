@@ -641,6 +641,11 @@ dialog.sheet-sm { width: min(520px, calc(100% - 32px)); }
 .pe-photo-btns { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .pe-addgroup { display: flex; gap: 8px; }
 .pe-addgroup input { flex: 1; min-width: 0; }
+.pe-data { border-top: 1px solid var(--line); padding-top: 14px; }
+.pe-data-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.pe-del { display: grid; gap: 10px; margin-top: 4px; padding: 12px; border-radius: 12px; background: var(--danger-soft); }
+.pe-del p { margin: 0; font-size: 0.88rem; }
+.pe-del .form-btns { justify-content: flex-end; }
 #profileDialog textarea { resize: vertical; font: inherit; font-size: 0.95rem; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; width: 100%; box-sizing: border-box; }
 .at-input { background: var(--bg); border-radius: 8px; }
 .at-input input:focus-visible { outline: none; }

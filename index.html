@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-title" content="Pop Collection">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&family=Quicksand:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=27">
+<link rel="stylesheet" href="style.css?v=28">
 <style>html,body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
 </head>
 <body>
@@ -406,6 +406,23 @@
         </div>
         <p class="hint">Valores, compras, grupos e datas nunca aparecem no perfil, em nenhuma opção.</p>
         <div class="msg-err" id="peErr" hidden></div>
+        <div class="f pe-data"><span id="lpeData">Seus dados</span>
+          <div class="pe-data-btns" role="group" aria-labelledby="lpeData">
+            <button class="btn-ghost btn-sm" type="button" id="peExport">Baixar meus dados</button>
+            <button class="btn-danger btn-sm" type="button" id="peDelete" aria-expanded="false" aria-controls="peDelBox">Excluir minha conta</button>
+          </div>
+          <small class="muted">A planilha (CSV) abre no Excel e no Google Planilhas, com todos os seus cards, valores e grupos. As fotos não entram.</small>
+          <div class="pe-del" id="peDelBox" hidden>
+            <p><strong>Isso não tem volta.</strong> A sua conta, todos os seus cards, compras, grupos, pastas, fotos, o perfil, os seguidores e os avisos serão apagados. Se quiser guardar uma cópia, baixe os seus dados antes.</p>
+            <label class="f">Para confirmar, digite EXCLUIR
+              <input type="text" id="peDelIn" autocomplete="off" autocapitalize="characters" spellcheck="false">
+            </label>
+            <div class="form-btns">
+              <button class="btn-ghost btn-sm" type="button" id="peDelCancel">Cancelar</button>
+              <button class="btn-danger strong btn-sm" type="button" id="peDelGo" disabled>Excluir para sempre</button>
+            </div>
+          </div>
+        </div>
         <div class="form-foot">
           <span class="total-preview" id="peAccount"></span>
           <div class="form-btns">
@@ -542,6 +559,6 @@
 <!-- integrity: o navegador só roda o arquivo se ele for exatamente este (protege se o CDN for adulterado) -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
 <script src="config.js?v=27"></script>
-<script type="module" src="js/main.js?v=34"></script>
+<script type="module" src="js/main.js?v=35"></script>
 </body>
 </html>

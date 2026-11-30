@@ -15,6 +15,7 @@ const SITE_PORTA = 5500, SUPABASE_PORTA = 54321;
 const SUPABASE_URL = `http://127.0.0.1:${SUPABASE_PORTA}`;
 const API_URL = process.env.API_URL || "http://127.0.0.1:8080";
 const SEGREDO = process.env.SUPABASE_JWT_SECRET || "segredo-dos-testes-do-site-com-32-letras";
+const CHAVE_SECRETA = process.env.SUPABASE_SECRET_KEY || "chave-secreta-dos-testes";
 // banco dos testes (o mesmo do workflow); dá para trocar pelas variáveis PG* de sempre
 const PG = { PGHOST: "127.0.0.1", PGPORT: "5432", PGUSER: "postgres", PGPASSWORD: "postgres", PGDATABASE: "pop", ...process.env };
 
@@ -73,6 +74,7 @@ async function supabase(req, res) {
   const corpo = await lerCorpo(req);
   const json = () => { try { return JSON.parse(corpo.toString() || "{}"); } catch { return {}; } };
   const p = url.pathname;
+  let m;
 
   // usado pelos testes para criar contas sem passar pela tela de cadastro
   if (req.method === "POST" && p === "/testes/contas") {
@@ -102,9 +104,17 @@ async function supabase(req, res) {
     return email && contas.has(email) ? enviar(res, 200, usuario(contas.get(email))) : erroAuth(res, 401, "invalid JWT", "bad_jwt");
   }
   if (p === "/auth/v1/logout") return enviar(res, 204, "");
+  // exclusão de conta (a API chama com a chave secreta): apaga a linha de auth.users, e o banco apaga o resto
+  if (req.method === "DELETE" && (m = p.match(/^\/auth\/v1\/admin\/users\/([0-9a-f-]{36})$/))) {
+    if (req.headers.apikey !== CHAVE_SECRETA) return erroAuth(res, 401, "invalid api key", "no_authorization");
+    const conta = [...contas.values()].find((c) => c.id === m[1]);
+    if (!conta) return erroAuth(res, 404, "User not found", "user_not_found");
+    execFileSync("psql", ["-v", "ON_ERROR_STOP=1", "-q", "-c", `delete from auth.users where id = '${conta.id}'`], { env: PG });
+    contas.delete(conta.email);
+    return enviar(res, 200, {});
+  }
 
   // ---- Storage (bucket photocards) ----
-  let m;
   if ((m = p.match(/^\/storage\/v1\/object\/upload\/sign\/photocards\/(.+)$/))) {
     const caminho = decodeURIComponent(m[1]);
     if (req.method === "POST") return enviar(res, 200, { url: `/object/upload/sign/photocards/${caminho}?token=${assinatura(caminho)}` });
@@ -123,6 +133,17 @@ async function supabase(req, res) {
   if (req.method === "GET" && (m = p.match(/^\/storage\/v1\/object\/sign\/photocards\/(.+)$/))) {
     const foto = fotos.get(decodeURIComponent(m[1]));
     return foto ? enviar(res, 200, foto.corpo, foto.tipo) : enviar(res, 404, "");
+  }
+  // lista os arquivos de uma pasta (só aquele nível; as subpastas voltam sem id)
+  if (req.method === "POST" && p === "/storage/v1/object/list/photocards") {
+    const { prefix = "" } = json();
+    const itens = new Map();
+    for (const caminho of fotos.keys()) {
+      if (!caminho.startsWith(prefix)) continue;
+      const resto = caminho.slice(prefix.length), barra = resto.indexOf("/");
+      itens.set(barra === -1 ? resto : resto.slice(0, barra), barra === -1 ? caminho : null);
+    }
+    return enviar(res, 200, [...itens].map(([name, id]) => ({ name, id })));
   }
   if (req.method === "DELETE" && p === "/storage/v1/object/photocards") {
     const { prefixes = [] } = json();

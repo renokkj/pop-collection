@@ -9,6 +9,7 @@ import { avatar, cleanUser, heroBg, profRow, saveError, userChecker, userProblem
 import { followBtn, openFollowList, statBtn } from "./social.js";
 import { artistName, linkBtn, plural } from "./telas.js";
 import { render } from "./render.js";
+import { deletingAccount, resetDataBox } from "./conta.js";
 
 // ---------- perfil de outra pessoa ----------
 // Tudo vem das funções do banco que só devolvem foto, nome, grupo e pasta.
@@ -180,14 +181,14 @@ export function openProfileEdit() {
   peGroups = [...(estado.profile.favorite_groups || [])]; peChips(); $("peGroupIn").value = "";
   setRadio("peBinder", estado.profile.binder_visibility); setRadio("peWish", estado.profile.wishlist_visibility);
   pePhoto = undefined; peAvatar();
-  $("peErr").hidden = true;
+  $("peErr").hidden = true; resetDataBox();
   $("peAccount").textContent = "Conta: " + (estado.user.email || "") + " (só você vê)";
   if (!pedlg.open) pedlg.showModal();
 }
-function closeProfileEdit() { if (!peSaving && pedlg.open) pedlg.close(); }
+function closeProfileEdit() { if (!peSaving && !deletingAccount() && pedlg.open) pedlg.close(); }
 $("peClose").addEventListener("click", closeProfileEdit);
 $("peCancel").addEventListener("click", closeProfileEdit);
-pedlg.addEventListener("cancel", (e) => { if (peSaving) e.preventDefault(); });
+pedlg.addEventListener("cancel", (e) => { if (peSaving || deletingAccount()) e.preventDefault(); });
 pedlg.addEventListener("click", (e) => { if (e.target === pedlg) closeProfileEdit(); });
 const peError = (msg, focus) => { $("peErr").textContent = msg; $("peErr").hidden = !msg; if (focus) focus.focus(); };
 $("peForm").addEventListener("submit", async (e) => {

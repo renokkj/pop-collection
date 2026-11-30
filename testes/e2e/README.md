@@ -6,6 +6,7 @@ Testes com [Playwright](https://playwright.dev) dos fluxos principais, no comput
 - registrar dois cards num grupo novo, com o frete dividido;
 - criar uma pasta no Binder e guardar um card com foto;
 - seguir outra colecionadora, ela receber o aviso e seguir de volta;
+- baixar os próprios dados (planilha CSV) e excluir a conta, conferindo que tudo saiu do banco;
 - pesquisa com mais de 20 pessoas (botão "Ver mais") e perfil com mais de 120 cards, que chegam em partes.
 
 O site e a API são os de verdade, e os dados vão para um PostgreSQL preparado como o do Supabase. Só o Supabase é de mentira ([`servidor.mjs`](servidor.mjs)): ele faz o login, assinando os tokens com o mesmo segredo que a API confere, e guarda as fotos em memória. Cada teste cria uma conta nova, então um não atrapalha o outro.
