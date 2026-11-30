@@ -7,7 +7,7 @@ COPY src ./src
 RUN mvn -B -q package -DskipTests
 
 # 2) Imagem final, só com o Java e o .jar
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:25-jre
 WORKDIR /app
 RUN useradd --system --uid 1001 pop
 COPY --from=build /app/target/pop-collection-api.jar app.jar
