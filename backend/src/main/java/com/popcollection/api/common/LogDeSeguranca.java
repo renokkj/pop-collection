@@ -42,12 +42,15 @@ public final class LogDeSeguranca {
         log.warn("SEGURANCA evento={} {}", evento, limpar(detalhe));
     }
 
-    /** Tira quebras de linha e corta o tamanho: o detalhe pode vir de um cabeçalho que a pessoa escreveu. */
+    /**
+     * O detalhe pode vir de um cabeçalho que a pessoa escreveu: sem quebra de linha (não dá para forjar
+     * outra linha no log), só letras, números e {@code . : = / @ - _} e espaço, e no máximo 80 caracteres.
+     */
     static String limpar(String detalhe) {
         if (detalhe == null) {
             return "";
         }
-        String s = detalhe.replaceAll("[\\r\\n\\t]", "_");
+        String s = detalhe.replace('\n', '_').replace('\r', '_').replaceAll("[^A-Za-z0-9.:=/@ _-]", "_");
         return s.length() > 80 ? s.substring(0, 80) : s;
     }
 

@@ -44,6 +44,7 @@ class LogDeSegurancaTest {
     @Test
     void detalheNaoQuebraLinhaNemFicaEnorme() {
         assertThat(LogDeSeguranca.limpar("1.1.1.1\nSEGURANCA evento=falso")).isEqualTo("1.1.1.1_SEGURANCA evento=falso");
+        assertThat(LogDeSeguranca.limpar("ip=1.2.3.4\r\t<script>")).isEqualTo("ip=1.2.3.4___script_");
         assertThat(LogDeSeguranca.limpar("x".repeat(200))).hasSize(80);
         assertThat(LogDeSeguranca.limpar(null)).isEmpty();
     }
