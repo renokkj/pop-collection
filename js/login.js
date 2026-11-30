@@ -22,6 +22,9 @@ export function setMode(m) {
   $("aPassWrap").hidden = m === "forgot";
   $("aPass").required = m !== "forgot";
   $("aPass").autocomplete = m === "signup" ? "new-password" : "current-password";
+  // senha forte só para criar conta: quem já tem conta com senha antiga continua entrando normalmente
+  if (m === "signup") $("aPass").minLength = SENHA_MINIMA; else $("aPass").removeAttribute("minlength");
+  $("aPassHint").hidden = m !== "signup";
   $("aForgot").textContent = m === "forgot" ? "Voltar para o login" : "Esqueci minha senha";
   $("aForgot").hidden = m === "signup";
   authMsg("");
@@ -33,9 +36,12 @@ const PT_ERR = {
   "Invalid login credentials": "E-mail ou senha incorretos.",
   "Email not confirmed": "Confirme seu e-mail pelo link que enviamos antes de entrar.",
   "User already registered": "Já existe uma conta com esse e-mail. Use a aba Entrar.",
-  "Password should be at least 6 characters.": "A senha precisa ter pelo menos 6 caracteres.",
 };
-const ptError = (e) => PT_ERR[e?.message] || (e?.status === 429 ? "Muitas tentativas. Espere um pouco e tente de novo." : "Não deu certo: " + (e?.message || "erro desconhecido"));
+// a mesma regra do Supabase (Authentication → Sign In / Providers → Email): 8 caracteres, com letras e números
+const SENHA_MINIMA = 8;
+const SENHA_FRACA = "A senha precisa ter pelo menos 8 caracteres, com letras e números.";
+export const senhaForte = (s) => s.length >= SENHA_MINIMA && /\p{L}/u.test(s) && /\d/.test(s);
+const ptError = (e) => PT_ERR[e?.message] || (e?.code === "weak_password" ? SENHA_FRACA : null) || (e?.status === 429 ? "Muitas tentativas. Espere um pouco e tente de novo." : "Não deu certo: " + (e?.message || "erro desconhecido"));
 
 document.querySelectorAll("#authView .tabs button").forEach((b) => b.addEventListener("click", () => setMode(b.dataset.mode)));
 $("aForgot").addEventListener("click", () => setMode(mode === "forgot" ? "login" : "forgot"));
@@ -50,6 +56,7 @@ $("authForm").addEventListener("submit", async (e) => {
       const { error } = await sb.auth.signInWithPassword({ email, password });
       if (error) throw error;
     } else if (mode === "signup") {
+      if (!senhaForte(password)) { authMsg(SENHA_FRACA); return; }
       const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: redirectTo } });
       if (error) throw error;
       if (!data.session) authMsg("Conta criada! Enviamos um link para " + email + ". Confirme o e-mail e depois entre.", "ok");
@@ -64,6 +71,7 @@ $("authForm").addEventListener("submit", async (e) => {
 
 $("resetForm").addEventListener("submit", async (e) => {
   e.preventDefault();
+  if (!senhaForte($("rPass").value)) return authMsg(SENHA_FRACA, "err", "rMsg");
   const { error } = await sb.auth.updateUser({ password: $("rPass").value });
   if (error) return authMsg(ptError(error), "err", "rMsg");
   history.replaceState(null, "", location.pathname);

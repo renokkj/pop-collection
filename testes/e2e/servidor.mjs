@@ -96,7 +96,9 @@ async function supabase(req, res) {
   // ---- Auth ----
   if (req.method === "POST" && p === "/auth/v1/signup") {
     const { email, password } = json();
-    if (!password || password.length < 6) return erroAuth(res, 422, "Password should be at least 6 characters.", "weak_password");
+    // a regra do projeto no Supabase: 8 caracteres, com letras e números
+    if (!password || password.length < 8 || !/\p{L}/u.test(password) || !/\d/.test(password))
+      return erroAuth(res, 422, "Password should be at least 8 characters.", "weak_password");
     const conta = criarConta(email, password);
     if (!conta) return erroAuth(res, 422, "User already registered", "user_already_exists");
     return enviar(res, 200, sessao(conta)); // conta já confirmada, como com "Confirm email" desligado

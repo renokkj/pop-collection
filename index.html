@@ -26,7 +26,7 @@
 <meta name="apple-mobile-web-app-title" content="Pop Collection">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&family=Quicksand:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=29">
+<link rel="stylesheet" href="style.css?v=30">
 <style>html,body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
 </head>
 <body>
@@ -48,7 +48,8 @@
         <input type="email" id="aEmail" autocomplete="email" required>
       </label>
       <label class="f" id="aPassWrap">Senha
-        <input type="password" id="aPass" autocomplete="current-password" minlength="6" required>
+        <input type="password" id="aPass" autocomplete="current-password" aria-describedby="aPassHint" required>
+        <small class="pass-hint" id="aPassHint" hidden>Pelo menos 8 caracteres, com letras e números.</small>
       </label>
       <div class="msg" id="aMsg" hidden></div>
       <button class="btn-primary" type="submit" id="aSubmit">Entrar</button>
@@ -63,7 +64,8 @@
     <h1>Nova senha</h1>
     <form id="resetForm">
       <label class="f">Nova senha
-        <input type="password" id="rPass" autocomplete="new-password" minlength="6" required>
+        <input type="password" id="rPass" autocomplete="new-password" minlength="8" aria-describedby="rPassHint" required>
+        <small class="pass-hint" id="rPassHint">Pelo menos 8 caracteres, com letras e números.</small>
       </label>
       <div class="msg" id="rMsg" hidden></div>
       <button class="btn-primary" type="submit">Salvar nova senha</button>
@@ -583,6 +585,6 @@
 <!-- integrity: o navegador só roda o arquivo se ele for exatamente este (protege se o CDN for adulterado) -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
 <script src="config.js?v=27"></script>
-<script type="module" src="js/main.js?v=38"></script>
+<script type="module" src="js/main.js?v=39"></script>
 </body>
 </html>

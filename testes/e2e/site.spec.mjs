@@ -192,6 +192,34 @@ test("baixar os próprios dados e excluir a conta", async ({ page }) => {
   await expect(page.locator("#aMsg")).toHaveText("E-mail ou senha incorretos.");
 });
 
+test("criar conta pede senha forte, mas quem já tem senha antiga continua entrando", async ({ page }) => {
+  const id = `forte${Date.now().toString(36)}`;
+  await page.goto("/");
+  await page.locator('#authView .tabs button[data-mode="signup"]').click();
+  await expect(page.locator("#aPassHint")).toHaveText("Pelo menos 8 caracteres, com letras e números.");
+  await page.locator("#aEmail").fill(`${id}@teste.com`);
+  await page.locator("#aPass").fill("12345678");
+  await page.locator("#aSubmit").click();
+  await expect(page.locator("#aMsg")).toHaveText("A senha precisa ter pelo menos 8 caracteres, com letras e números.");
+  expect(sql(`select count(*) from auth.users where email = '${id}@teste.com'`)).toBe("0");
+
+  await page.locator("#aPass").fill("photocard7");
+  await page.locator("#aSubmit").click();
+  await expect(page.getByRole("heading", { name: "Crie o seu perfil" })).toBeVisible();
+
+  // conta criada antes da regra nova, com 6 caracteres: o login não pede a senha forte
+  const antiga = { email: `${id}x@teste.com`, senha: "abc123" };
+  const r = await page.request.post("http://127.0.0.1:54321/testes/contas", { data: antiga });
+  expect(r.ok()).toBeTruthy();
+  await page.evaluate(() => localStorage.clear());
+  await page.goto("/");
+  await expect(page.locator("#aPassHint")).toBeHidden();
+  await page.locator("#aEmail").fill(antiga.email);
+  await page.locator("#aPass").fill(antiga.senha);
+  await page.locator("#aSubmit").click();
+  await expect(page.getByRole("heading", { name: "Crie o seu perfil" })).toBeVisible();
+});
+
 test.describe("sem internet", () => {
   test.use({ serviceWorkers: "allow" });
 
