@@ -1166,7 +1166,6 @@ select option { background: var(--surface); color: var(--fg); }
 .folder-new .folder-cover span, .fab-main { line-height: 1; }
 .folder-new .folder-cover { display: grid; place-items: center; }
 .folder-new .folder-cover span { display: block; font-size: 1.7rem; font-weight: 400; color: var(--paper); transform: translateY(-.06em); }
-.fab-main { padding-bottom: .1em; }
 @media (max-width: 899px) { #secCompras .sec-head { row-gap: 20px; } }
 @media (max-width: 899px) { #filters.open select { flex: 1 1 100%; } }
 /* janelinha de filtros (celular) */
@@ -1185,3 +1184,10 @@ select option { background: var(--surface); color: var(--fg); }
   #secCompras { position: relative; }
   #secCompras.show-hint .step-hint { position: absolute; z-index: 20; top: 62px; right: 0; width: min(300px, 100%); margin: 0; padding: 16px 18px; background: var(--surface); border: 1.5px solid var(--line-strong); border-radius: 22px; box-shadow: 0 18px 40px rgba(0, 0, 0, .6); color: var(--fg); font-size: .92rem; }
 }
+
+/* "+" desenhado com duas barras (não depende da fonte): fica no centro em qualquer celular */
+.folder-new .folder-cover span, .fab-main > span { display: block; font-size: 0; color: transparent; width: 22px; height: 22px; transform: none;
+  background: linear-gradient(var(--plus, var(--paper)), var(--plus, var(--paper))) center / 100% 2px no-repeat, linear-gradient(var(--plus, var(--paper)), var(--plus, var(--paper))) center / 2px 100% no-repeat; }
+.fab-main { --plus: var(--ink); padding: 0; }
+.fab-main > span { width: 24px; height: 24px; transition: transform .2s ease; }
+.fab-main[aria-expanded=true] > span { transform: rotate(45deg); }
