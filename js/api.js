@@ -43,3 +43,23 @@ export async function api(path, { method = "GET", body, raw = false } = {}) {
     return raw ? await res.blob() : await res.json();
   } finally { clearTimeout(timer); }
 }
+
+// Rotas da API sem login (/api/publico/...): entrar pelo @usuário e conferir o @usuário no cadastro.
+// Erro vira exceção com status e a mensagem da API (problem.detail), como no api().
+export async function apiPublica(path, { method = "GET", body } = {}) {
+  if (!API) throw new Error("sem API");
+  if (!navigator.onLine) throw semRede();
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 90000); // a API pode estar "acordando"
+  try {
+    const headers = body !== undefined ? { "Content-Type": "application/json" } : {};
+    const res = await fetch(API + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), signal: ctl.signal });
+    if (!res.ok) {
+      const err = new Error("API respondeu " + res.status);
+      err.status = res.status;
+      try { err.problem = await res.json(); } catch (e) {}
+      throw err;
+    }
+    return await res.json();
+  } finally { clearTimeout(timer); }
+}

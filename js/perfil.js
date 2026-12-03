@@ -25,8 +25,11 @@ export function userProblem(u) {
   if (RESERVED.includes(u)) return "Esse nome é reservado. Escolha outro.";
   return "";
 }
-// procura se o @username já é de outra pessoa (a última digitação vence)
-export function userChecker(input, msg, okText) {
+// procura se o @username já é de outra pessoa (a última digitação vence).
+// buscar: como perguntar à API (no cadastro, antes de ter conta, é a rota pública)
+// (function, e não const: visita.js cria o seu antes deste arquivo terminar de carregar)
+function livreNaApi(u) { return api("/api/perfil/disponivel?username=" + encodeURIComponent(u)); }
+export function userChecker(input, msg, okText, buscar = livreNaApi) {
   let seq = 0, timer = null;
   const state = { ok: false, value: "" };
   const set = (text, kind) => { msg.textContent = text; msg.className = "field-msg" + (kind ? " " + kind : ""); };
@@ -42,7 +45,7 @@ export function userChecker(input, msg, okText) {
     set("Conferindo…", "");
     const my = ++seq;
     timer = setTimeout(async () => {
-      const data = await api("/api/perfil/disponivel?username=" + encodeURIComponent(u)).catch(() => null);
+      const data = await buscar(u).catch(() => null);
       if (my !== seq) return;
       if (!data) return set("Não consegui conferir agora. Tente de novo.", "err");
       if (!data.disponivel) return set(`@${u} já está em uso.`, "err");
@@ -80,6 +83,9 @@ const psCheck = userChecker($("psUser"), $("psUserMsg"), "Letras minúsculas, n�
 export function openSetup() {
   show("profileSetupView");
   authMsg("", "err", "psMsg");
+  // o @usuário escolhido no cadastro vem preenchido (e é conferido de novo: alguém pode ter pegado antes)
+  const escolhido = cleanUser(estado.user.user_metadata && estado.user.user_metadata.username);
+  if (!$("psUser").value && escolhido && !userProblem(escolhido)) { $("psUser").value = escolhido; psCheck.check(); }
   if (!$("psUser").value) {
     const base = cleanUser((estado.user.email || "").split("@")[0]).replace(/[^a-z0-9._]/g, "").replace(/^\.+|\.+$/g, "").replace(/\.\.+/g, ".").slice(0, 20);
     if (base.length >= 3 && !userProblem(base)) { $("psUser").value = base; psCheck.check(); }

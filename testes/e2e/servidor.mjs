@@ -54,7 +54,7 @@ function token(conta) {
   const base = b64(JSON.stringify({ alg: "HS256", typ: "JWT" })) + "." + b64(JSON.stringify(corpo));
   return base + "." + createHmac("sha256", SEGREDO).update(base).digest("base64url");
 }
-const usuario = (c) => ({ id: c.id, aud: "authenticated", role: "authenticated", email: c.email, email_confirmed_at: new Date().toISOString(), app_metadata: { provider: "email" }, user_metadata: {}, created_at: new Date().toISOString() });
+const usuario = (c) => ({ id: c.id, aud: "authenticated", role: "authenticated", email: c.email, email_confirmed_at: new Date().toISOString(), app_metadata: { provider: "email" }, user_metadata: c.meta || {}, created_at: new Date().toISOString() });
 const sessao = (c) => ({ access_token: token(c), token_type: "bearer", expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, refresh_token: "atualizar-" + c.email, user: usuario(c) });
 const assinatura = (caminho) => createHmac("sha256", SEGREDO).update(caminho).digest("hex").slice(0, 24);
 
@@ -95,12 +95,13 @@ async function supabase(req, res) {
 
   // ---- Auth ----
   if (req.method === "POST" && p === "/auth/v1/signup") {
-    const { email, password } = json();
+    const { email, password, data } = json();
     // a regra do projeto no Supabase: 8 caracteres, com letras e números
     if (!password || password.length < 8 || !/\p{L}/u.test(password) || !/\d/.test(password))
       return erroAuth(res, 422, "Password should be at least 8 characters.", "weak_password");
     const conta = criarConta(email, password);
     if (!conta) return erroAuth(res, 422, "User already registered", "user_already_exists");
+    conta.meta = data || {};
     return enviar(res, 200, sessao(conta)); // conta já confirmada, como com "Confirm email" desligado
   }
   if (req.method === "POST" && p === "/auth/v1/token") {
@@ -116,6 +117,12 @@ async function supabase(req, res) {
     return email && contas.has(email) ? enviar(res, 200, usuario(contas.get(email))) : erroAuth(res, 401, "invalid JWT", "bad_jwt");
   }
   if (p === "/auth/v1/logout") return enviar(res, 204, "");
+  // e-mail da conta (a API chama com a chave secreta, para o login pelo @usuário)
+  if (req.method === "GET" && (m = p.match(/^\/auth\/v1\/admin\/users\/([0-9a-f-]{36})$/))) {
+    if (req.headers.apikey !== CHAVE_SECRETA) return erroAuth(res, 401, "invalid api key", "no_authorization");
+    const conta = [...contas.values()].find((c) => c.id === m[1]);
+    return conta ? enviar(res, 200, usuario(conta)) : erroAuth(res, 404, "User not found", "user_not_found");
+  }
   // exclusão de conta (a API chama com a chave secreta): apaga a linha de auth.users, e o banco apaga o resto
   if (req.method === "DELETE" && (m = p.match(/^\/auth\/v1\/admin\/users\/([0-9a-f-]{36})$/))) {
     if (req.headers.apikey !== CHAVE_SECRETA) return erroAuth(res, 401, "invalid api key", "no_authorization");

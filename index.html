@@ -43,10 +43,14 @@
       <button type="button" role="tab" data-mode="login" aria-selected="true">Entrar</button>
       <button type="button" role="tab" data-mode="signup" aria-selected="false">Criar conta</button>
     </nav>
-    <!-- method="post": se o JavaScript não carregar, e-mail e senha nunca vão parar no endereço da página -->
+    <!-- method="post": se o JavaScript não carregar, e-mail (ou usuário) e senha nunca vão parar no endereço da página -->
     <form id="authForm" method="post" action="./" autocomplete="on">
-      <label class="f">E-mail
-        <input type="email" id="aEmail" autocomplete="email" required>
+      <label class="f"><span id="aEmailLabel">E-mail ou usuário</span>
+        <input type="text" id="aEmail" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+      </label>
+      <label class="f" id="aUserWrap" hidden>Usuário
+        <span class="at-input"><span aria-hidden="true">@</span><input type="text" id="aUser" maxlength="20" autocapitalize="none" spellcheck="false" placeholder="ex.: isa.collects" aria-describedby="aUserMsg"></span>
+        <span class="field-msg" id="aUserMsg" aria-live="polite">Letras minúsculas, números, ponto e sublinhado.</span>
       </label>
       <label class="f" id="aPassWrap">Senha
         <input type="password" id="aPass" autocomplete="current-password" aria-describedby="aPassHint" required>

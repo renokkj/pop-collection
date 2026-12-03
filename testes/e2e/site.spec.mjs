@@ -198,6 +198,7 @@ test("criar conta pede senha forte, mas quem já tem senha antiga continua entra
   await page.locator('#authView .tabs button[data-mode="signup"]').click();
   await expect(page.locator("#aPassHint")).toHaveText("Pelo menos 8 caracteres, com letras e números.");
   await page.locator("#aEmail").fill(`${id}@teste.com`);
+  await page.locator("#aUser").fill(id);
   await page.locator("#aPass").fill("12345678");
   await page.locator("#aSubmit").click();
   await expect(page.locator("#aMsg")).toHaveText("A senha precisa ter pelo menos 8 caracteres, com letras e números.");
@@ -302,4 +303,48 @@ test.describe("sem internet", () => {
     expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("pc-offline-")).length)).toBe(0);
     expect(await page.evaluate(() => caches.has("pc-fotos"))).toBe(false);
   });
+});
+
+test("criar conta com @usuário e entrar pelo usuário, sem revelar quem tem conta", async ({ page }) => {
+  const id = ("isa" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)).slice(0, 20);
+  const email = `${id}@teste.com`, senha = "senha-123";
+  await page.goto("/");
+  await page.getByRole("tab", { name: "Criar conta" }).click();
+  await expect(page.locator("#aUserWrap")).toBeVisible();
+  await page.locator("#aEmail").fill(email);
+  await page.locator("#aUser").fill("@" + id.toUpperCase());
+  await expect(page.locator("#aUserMsg")).toHaveText(`@${id} está livre.`);
+  await page.locator("#aPass").fill(senha);
+  await page.locator("#aSubmit").click();
+
+  // o @usuário escolhido no cadastro já vem na tela "Crie o seu perfil"
+  await expect(page.getByRole("heading", { name: "Crie o seu perfil" })).toBeVisible();
+  await expect(page.locator("#psUser")).toHaveValue(id);
+  await page.locator("#psName").fill("Isa");
+  await page.getByRole("button", { name: "Criar perfil" }).click();
+  await expect(page.locator("#hInicio")).toBeVisible();
+
+  // agora o @usuário está em uso para quem for se cadastrar
+  const livre = await page.request.get(`${process.env.API_URL || "http://127.0.0.1:8080"}/api/publico/usuario-disponivel?username=${id}`);
+  expect((await livre.json()).disponivel).toBe(false);
+
+  // sai e entra de novo pelo @usuário
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await expect(page.locator("#aEmail")).toBeVisible();
+  await expect(page.locator("#aEmail").locator("xpath=..")).toContainText("E-mail ou usuário");
+
+  // senha errada e usuário que não existe recebem a mesma mensagem
+  await page.locator("#aEmail").fill(id);
+  await page.locator("#aPass").fill("senha-errada-1");
+  await page.locator("#aSubmit").click();
+  await expect(page.locator("#aMsg")).toHaveText("Usuário ou senha incorretos.");
+  await page.locator("#aEmail").fill("ninguem.tem.esse");
+  await page.locator("#aSubmit").click();
+  await expect(page.locator("#aMsg")).toHaveText("Usuário ou senha incorretos.");
+
+  await page.locator("#aEmail").fill("@" + id);
+  await page.locator("#aPass").fill(senha);
+  await page.locator("#aSubmit").click();
+  await expect(page.locator("#hInicio")).toBeVisible();
 });
