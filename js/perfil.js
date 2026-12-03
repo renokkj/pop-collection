@@ -116,7 +116,8 @@ $("psForm").addEventListener("submit", async (e) => {
 // tela do perfil: foto no centro, nome, @username e Editar; embaixo, Binder e Wishlist em carrossel
 // ícones dos botões redondos do perfil (traço, sem preenchimento)
 const SINO = "M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0";
-const ENGRENAGEM = "M12 8.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4zM19.4 13.5l1.6 1.2-1.8 3.1-1.9-.7a7 7 0 0 1-1.7 1l-.3 2h-3.6l-.3-2a7 7 0 0 1-1.7-1l-1.9.7-1.8-3.1 1.6-1.2a7 7 0 0 1 0-2l-1.6-1.2 1.8-3.1 1.9.7a7 7 0 0 1 1.7-1l.3-2h3.6l.3 2a7 7 0 0 1 1.7 1l1.9-.7 1.8 3.1-1.6 1.2a7 7 0 0 1 0 2z";
+// engrenagem simétrica de 8 dentes, centrada em (12, 12)
+const ENGRENAGEM = "M19.17 10.16 L21.51 10.72 L21.51 13.28 L19.17 13.84 L18.37 15.77 L19.63 17.82 L17.82 19.63 L15.77 18.37 L13.84 19.17 L13.28 21.51 L10.72 21.51 L10.16 19.17 L8.23 18.37 L6.18 19.63 L4.37 17.82 L5.63 15.77 L4.83 13.84 L2.49 13.28 L2.49 10.72 L4.83 10.16 L5.63 8.23 L4.37 6.18 L6.18 4.37 L8.23 5.63 L10.16 4.83 L10.72 2.49 L13.28 2.49 L13.84 4.83 L15.77 5.63 L17.82 4.37 L19.63 6.18 L18.37 8.23Z M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z";
 const icone = (d) => {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("aria-hidden", "true");

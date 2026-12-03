@@ -1191,3 +1191,5 @@ select option { background: var(--surface); color: var(--fg); }
 .fab-main { --plus: var(--ink); padding: 0; }
 .fab-main > span { width: 24px; height: 24px; transition: transform .2s ease; }
 .fab-main[aria-expanded=true] > span { transform: rotate(45deg); }
+/* ícones dos botões redondos: bloco no centro exato do círculo */
+.round-btn svg { display: block; flex: none; }
