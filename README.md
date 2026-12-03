@@ -6,7 +6,7 @@
 
 Controle as compras, os pagamentos e a chegada dos seus photocards, monte o Binder e a Wishlist e siga outros colecionadores.
 
-[![Abrir o app](https://img.shields.io/badge/abrir_o_app-5b3fd6?style=for-the-badge)](https://renokkj.github.io/pop-collection/)
+[![Abrir o app](https://img.shields.io/badge/abrir_o_app-8a5cff?style=for-the-badge)](https://renokkj.github.io/pop-collection/)
 
 [![Testes da API](https://github.com/renokkj/pop-collection/actions/workflows/backend.yml/badge.svg?branch=main)](https://github.com/renokkj/pop-collection/actions/workflows/backend.yml)
 [![Cobertura da API](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/renokkj/pop-collection/selos/cobertura.json)](https://github.com/renokkj/pop-collection/actions/workflows/backend.yml)
@@ -32,13 +32,22 @@ Controle as compras, os pagamentos e a chegada dos seus photocards, monte o Bind
 
 </div>
 
+## Novidades
+
+- **Visual novo:** escuro, em roxo e com estrelas. Estilo plano e de alto contraste, com títulos grandes em Inter Tight, cards com contorno fino e botões em pílula. No computador, o menu virou uma barra no topo.
+- **Logo e ícone novos:** os dois photocards inclinados, agora em roxo e lilás com uma estrela.
+- **Entrar com e-mail ou @usuário,** e o @usuário já é escolhido no cadastro, com aviso na hora se ele está livre.
+- **Seus dados:** baixe tudo numa planilha ou exclua a conta, em Configurações.
+- **Sem internet:** o app abre com a última cópia da sua coleção.
+- **Mais segurança:** limite de chamadas na API, Content-Security-Policy, senhas mais fortes, CodeQL e Dependabot.
+
 ## Sobre o projeto
 
 Criei o Pop Collection para resolver um problema meu: acompanhar quanto já paguei, o que falta pagar e quais photocards ainda estão a caminho. Depois ele virou também o lugar da minha coleção (o Binder) e dos cards que eu quero ter (a Wishlist), e ganhou perfis para ver a coleção de outras pessoas e seguir quem coleciona os mesmos grupos. Foi o primeiro projeto que idealizei do zero, da ideia ao app publicado.
 
 ## O que o app faz
 
-O app tem cinco seções: **Início**, **Compras**, **Binder**, **Wishlist** e **Financeiro**, além do seu **Perfil** e da busca de **Colecionadores**. No computador tudo fica na barra lateral; no celular, as seções ficam na barra de baixo, e a busca e o perfil, no topo.
+O app tem cinco seções: **Início**, **Compras**, **Binder**, **Wishlist** e **Financeiro**, além do seu **Perfil** e da busca de **Colecionadores**. No computador, tudo fica na barra do topo: as seções, a busca de colecionadores, o "+ Novo" e o seu perfil. No celular, as seções ficam na barra de baixo, e a busca e o perfil, no topo.
 
 ### Compras
 
@@ -80,11 +89,11 @@ O app tem cinco seções: **Início**, **Compras**, **Binder**, **Wishlist** e *
 ### Para todo o app
 
 - **Contas individuais:** seus cards, valores e compras só você edita e vê; os outros veem apenas o que você deixar visível no perfil.
+- **Entrar com e-mail ou @usuário:** no cadastro você já escolhe o @usuário, e o app avisa na hora se ele está livre. A senha precisa de pelo menos 8 caracteres, com letras e números.
 - **Botão + no celular:** em Compras, no Binder e na Wishlist ele abre o cadastro da seção; nas outras telas, mostra as opções. No computador, o mesmo fica no "+ Novo".
 - **Recuperar a senha** pelo link "Esqueci minha senha".
-- **Configurações:** no Perfil, veja o e-mail da conta, saia, baixe todos os seus cards, valores e grupos numa planilha que abre no Excel e no Google Planilhas, ou exclua a conta com tudo o que há nela (é preciso digitar EXCLUIR para confirmar).
-- **Visual Y2K em roxo**, com vidro, brilho e molduras nos photocards.
-- **Tema claro e escuro**, conforme o dispositivo.
+- **Configurações:** na engrenagem do Perfil, veja o e-mail da conta, saia, baixe todos os seus cards, valores e grupos numa planilha que abre no Excel e no Google Planilhas, ou exclua a conta com tudo o que há nela (é preciso digitar EXCLUIR para confirmar).
+- **Visual escuro em roxo, com estrelas:** plano e de alto contraste, títulos grandes, cards com contorno fino e botões em pílula.
 - **Instalar como app:** no celular ou no computador, adicione o site à tela inicial.
 - **Sem internet:** o app abre com a última cópia da sua coleção e as fotos que você já viu, com um aviso de quando ela é. Registrar e editar voltam quando a conexão voltar. Ao sair da conta, a cópia é apagada do aparelho.
 
@@ -112,11 +121,11 @@ flowchart LR
 <table>
   <tr>
     <td width="50%"><img src="docs/compras.png" alt="Compras com as etapas Pagamento, Chegada e Concluídas"><br><sub><b>Compras:</b> as etapas Pagamento, Chegada e Concluídas, com busca e filtros.</sub></td>
-    <td width="50%"><img src="docs/grupo.png" alt="Página de um grupo com os fretes e os cards comprados juntos"><br><sub><b>Grupo:</b> fretes e taxa uma vez só, registrar ou trazer cards e tirar do grupo.</sub></td>
+    <td width="50%"><img src="docs/grupo.png" alt="Janela de um grupo com os fretes e os cards comprados juntos"><br><sub><b>Grupo:</b> fretes e taxa uma vez só, registrar ou trazer cards e tirar do grupo.</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/binder.png" alt="Binder no computador com pastas e grade de fotos"><br><sub><b>Binder:</b> pastas no topo, busca, filtro por artista e a grade só com as fotos.</sub></td>
-    <td width="50%"><img src="docs/wishlist.png" alt="Wishlist com pastas e os cards desejados"><br><sub><b>Wishlist:</b> os cards que você quer ter, com pastas próprias.</sub></td>
+    <td width="50%"><img src="docs/binder.png" alt="Binder no computador com pastas e grade de fotos"><br><sub><b>Binder:</b> pastas ao lado, busca, filtro por artista e a grade só com as fotos.</sub></td>
+    <td width="50%"><img src="docs/wishlist.png" alt="Wishlist com pastas e os cards desejados"><br><sub><b>Wishlist:</b> os cards que você quer ter, separados por pasta.</sub></td>
   </tr>
   <tr>
     <td width="50%"><img src="docs/financeiro.png" alt="Financeiro com a divisão do gasto e o gráfico dos últimos 12 meses"><br><sub><b>Financeiro:</b> para onde vai o dinheiro e o gasto dos últimos 12 meses.</sub></td>
@@ -127,14 +136,18 @@ flowchart LR
     <td width="50%"><img src="docs/perfil-outro.png" alt="Perfil de outra colecionadora com o botão Seguindo"><br><sub><b>Perfil de outra pessoa:</b> o Binder e a Wishlist que ela deixou visíveis, e o botão Seguir.</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/colecionadores.png" alt="Busca de colecionadores por grupo favorito"><br><sub><b>Colecionadores:</b> busca por @username, nome ou grupo favorito.</sub></td>
+    <td width="50%"><img src="docs/colecionadores.png" alt="Busca de colecionadores por grupo favorito"><br><sub><b>Colecionadores:</b> busca por @username, nome ou grupo favorito, direto na barra do topo.</sub></td>
     <td width="50%"><img src="docs/avisos.png" alt="Avisos de novos seguidores com Seguir de volta"><br><sub><b>Avisos:</b> quem começou a seguir você, com "Seguir de volta".</sub></td>
   </tr>
   <tr>
-    <td colspan="2" align="center"><img src="docs/celular-perfil.png" alt="Perfil no celular" width="24%">&nbsp;<img src="docs/celular-compras.png" alt="Compras no celular" width="24%">&nbsp;<img src="docs/celular-binder.png" alt="Binder no celular" width="24%">&nbsp;<img src="docs/celular-perfil-outro.png" alt="Perfil de outra pessoa no celular" width="24%"><br><sub><b>Celular:</b> o perfil, Compras, o Binder e o perfil de outra pessoa.</sub></td>
+    <td width="50%"><img src="docs/entrar.png" alt="Tela de entrar com o campo E-mail ou usuário"><br><sub><b>Entrar:</b> com o e-mail ou com o @usuário.</sub></td>
+    <td width="50%"><img src="docs/configuracoes.png" alt="Configurações com Sair da conta, Baixar meus dados e Excluir minha conta"><br><sub><b>Configurações:</b> sair, baixar todos os seus dados numa planilha ou excluir a conta.</sub></td>
   </tr>
   <tr>
-    <td colspan="2" align="center"><img src="docs/escuro-inicio.png" alt="Início no tema escuro" width="68%"><br><sub><b>Tema escuro:</b> segue o tema do dispositivo.</sub></td>
+    <td colspan="2" align="center"><img src="docs/celular-criar-conta.png" alt="Criar conta no celular, com o @usuário livre" width="24%">&nbsp;<img src="docs/celular-compras.png" alt="Compras no celular, na etapa Chegada" width="24%">&nbsp;<img src="docs/celular-binder.png" alt="Binder no celular" width="24%">&nbsp;<img src="docs/celular-perfil.png" alt="Perfil no celular" width="24%"><br><sub><b>Celular:</b> criar conta já com o @usuário, a Chegada, o Binder e o perfil.</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><img src="docs/celular-wishlist.png" alt="Wishlist no celular" width="24%">&nbsp;<img src="docs/celular-financeiro.png" alt="Financeiro no celular" width="24%">&nbsp;<img src="docs/celular-grupo.png" alt="Janela de um grupo no celular" width="24%">&nbsp;<img src="docs/celular-menu-novo.png" alt="Botão + aberto no celular" width="24%"><br><sub>A Wishlist, o Financeiro, um grupo e o botão + com as opções de cadastro.</sub></td>
   </tr>
 </table>
 
@@ -162,6 +175,7 @@ flowchart LR
 ```
 
 - **Login:** o site entra pelo Supabase Auth e manda o token em cada chamada. A API confere a assinatura e a validade, e o dono dos dados vem sempre do token.
+- **Entrar com @usuário:** o e-mail vai direto ao Supabase; o @usuário vai para a API, que acha o e-mail da conta, confere a senha no Supabase e devolve só os tokens de login.
 - **Regras na API:** cadastro e edição de cards, grupos e pastas com validação campo a campo, cálculo do Financeiro, perfis, seguidores e avisos, e quem pode ver cada foto.
 - **Banco:** a API entra como `pop_api`, um usuário que só lê e grava as tabelas do app. O site não tem acesso direto a nenhuma tabela ou função.
 - **Fotos:** o bucket é privado. A API escolhe o caminho de cada foto e entrega links que valem por pouco tempo; o arquivo vai do site direto ao Storage, sem passar pela API.
@@ -174,7 +188,7 @@ Detalhes da API, das rotas e dos testes em [`backend/README.md`](backend/README.
 
 | Parte | Tecnologia |
 | --- | --- |
-| Site | HTML, CSS e JavaScript puros (módulos ES), sem etapa de build; fontes Quicksand e Nunito (Google Fonts) |
+| Site | HTML, CSS e JavaScript puros (módulos ES), sem etapa de build; fonte Inter Tight (Google Fonts) |
 | API | Java 21, Spring Boot 4 (Web MVC, Security com OAuth2 Resource Server, Data JPA), springdoc-openapi |
 | Testes | JUnit 5, MockMvc e Testcontainers (PostgreSQL de verdade em Docker), cobertura com JaCoCo (mínimo de 90% das linhas no CI), testes do site no navegador com Playwright (computador e celular) no CI; as contas do site testadas com `node --test` |
 | Hospedagem | Site no GitHub Pages; API no Render (Docker, plano gratuito) |
@@ -208,6 +222,7 @@ Os totais do app somam só os cards com `kind = 'compra'`.
 - O RLS continua ligado em todas as tabelas, sem nenhuma regra para o site: mesmo uma permissão dada por engano não mostraria nenhuma linha.
 - A API recusa chamadas acima de 1 MB e registra os eventos de segurança (conta excluída, limite estourado, token inválido) no log, sem dados pessoais.
 - A API limita quantas chamadas cada conta (e cada IP, sem login) pode fazer por minuto, e responde 429 com o tempo de espera quando passa disso.
+- No login por @usuário, cada IP tem 10 tentativas por minuto, e 5 senhas erradas travam aquele @usuário por 15 minutos. Um @usuário que não existe recebe a mesma resposta que uma senha errada, para ninguém descobrir quem tem conta.
 - O site tem uma Content-Security-Policy: o navegador só carrega scripts do próprio site e do CDN do supabase-js (com `integrity`), e só conversa com a API e com o Supabase. Um script injetado ou um endereço estranho é bloqueado. Os testes conferem a regra ([`testes/seguranca.test.mjs`](testes/seguranca.test.mjs)) e falham se algo do site for bloqueado por ela.
 - O CodeQL procura falhas no Java e no JavaScript a cada mudança, e o Dependabot abre PRs para atualizar as bibliotecas toda semana (e na hora, se alguma tiver falha de segurança).
 - O site não abre dentro de um iframe de outro site (contra o golpe do "clique escondido"), e os formulários com senha nunca põem nada no endereço da página.
@@ -243,7 +258,7 @@ Para ver se houve abuso, use os Logs do Render e pesquise `SEGURANCA`. O painel 
 | Arquivo | O que faz |
 | --- | --- |
 | [`index.html`](index.html) | Telas de login e do app (Início, Compras, Binder, Wishlist, Financeiro, Perfil e Colecionadores) e as janelas de cadastro, grupos, pastas, detalhes, perfil e avisos |
-| [`style.css`](style.css) | Visual Y2K em roxo, com vidro e brilho (temas claro e escuro) |
+| [`style.css`](style.css) | Visual escuro em roxo, com estrelas, plano e de alto contraste |
 | [`js/`](js) | O app, dividido por assunto: `api.js` (chamadas à API), `estado.js` (o que as telas compartilham), `contas.js` (regras de dinheiro), `fotos.js`, `offline.js` (a cópia para usar sem internet), e um arquivo por tela (`compras.js`, `binder.js`, `financeiro.js`, `perfil.js`...). Começa em `main.js` |
 | [`testes/`](testes) | Casos das contas de dinheiro em `casos-financeiro.json`, testados no site (`node --test "testes/*.test.mjs"`) e na API, para as duas darem sempre o mesmo resultado |
 | [`testes/e2e/`](testes/e2e) | Testes do site no navegador com Playwright (compra, grupo, pasta com foto e seguir), no computador e no celular, contra a API e um PostgreSQL de verdade (veja o [README](testes/e2e/README.md)) |
