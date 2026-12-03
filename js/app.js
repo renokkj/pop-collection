@@ -6,6 +6,7 @@ import { estado } from "./estado.js";
 import { registrarServiceWorker, ultimaConta } from "./offline.js";
 import { resetForm } from "./cadastro.js";
 import { showDeletedMsg } from "./conta.js";
+import "./visual.js";
 
 setMode("login");
 showDeletedMsg();

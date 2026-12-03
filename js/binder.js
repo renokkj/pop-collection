@@ -30,6 +30,7 @@ let bScope = "binder";
 let bFolder = "all"; // "all", "none" ou o id da pasta aberta
 const bFilt = { q: "", artist: "" };
 let selecting = false;
+let todosEmGrade = false; // Wishlist em "Todos": fileiras por pasta, ou a grade toda depois de "Ver todos"
 const selected = new Set();
 
 async function createFolder(name, scope, cover_path = null) {
@@ -380,7 +381,7 @@ export function refreshCard() {
 // ---------- tela do Binder ----------
 function folderTile(key, name, count, coverSrc, extra) {
   const on = bFolder === key;
-  return el("button", { class: "folder" + (on ? " on" : ""), type: "button", role: "listitem", "aria-pressed": String(on), onclick: () => { bFolder = key; selected.clear(); render(); } },
+  return el("button", { class: "folder" + (on ? " on" : ""), type: "button", role: "listitem", "aria-pressed": String(on), onclick: () => { bFolder = key; todosEmGrade = false; selected.clear(); render(); } },
     el("span", { class: "folder-cover" + (coverSrc ? "" : " empty") }, coverSrc ? el("img", { src: coverSrc, alt: "", loading: "lazy" }) : null),
     el("span", { class: "folder-name", text: name }),
     el("span", { class: "folder-n", text: plural(count, "card", "cards") }), extra || null);
@@ -394,12 +395,27 @@ const coverOf = (f, list) => {
 $("bArtist").addEventListener("change", () => { bFilt.artist = $("bArtist").value; render(); });
 $("bSelect").addEventListener("click", () => { selecting = !selecting; selected.clear(); render(); });
 
+const FILEIRA_MAX = 20;
+function fileira(nome, cards, verTodos) {
+  if (!cards.length) return "";
+  return el("section", { class: "wrow", "aria-label": nome },
+    el("div", { class: "wrow-head" },
+      el("h2", {}, nome, el("span", { class: "wrow-n", text: plural(cards.length, "card", "cards") })),
+      el("button", { class: "linkbtn", type: "button", text: "Ver todos", onclick: verTodos })),
+    el("div", { class: "prow", role: "list" }, ...cards.slice(0, FILEIRA_MAX).map((c) => {
+      const src = c.image_path && estado.photoUrls.get(c.image_path);
+      return el("button", { class: "prow-item", type: "button", role: "listitem", title: c.name, onclick: () => openCard(c) },
+        el("span", { class: "pc" }, src ? el("img", { src, alt: "", loading: "lazy" }) : el("span", { class: "pc-ph", text: (c.name || "?").charAt(0).toUpperCase() })),
+        el("span", { class: "prow-name", text: c.name }),
+        el("span", { class: "prow-sub", text: c.artist || " " }));
+    })));
+}
 export function renderBinder() {
   const scope = curScope(), wish = scope === "wishlist", NAME = SCOPE_NAME[scope];
   // trocar entre Binder e Wishlist guarda a pasta aberta de cada um e zera busca e seleção
   if (scope !== bScope) {
     bFolderBy[bScope] = bFolder; bFolder = bFolderBy[scope]; bScope = scope;
-    selecting = false; selected.clear(); bFilt.q = ""; bFilt.artist = ""; $("bName").value = ""; $("bArtist").value = "";
+    selecting = false; todosEmGrade = false; selected.clear(); bFilt.q = ""; bFilt.artist = ""; $("bName").value = ""; $("bArtist").value = "";
   }
   $("hBinder").textContent = NAME;
   $("bAdd").textContent = wish ? "+ Adicionar à Wishlist" : "+ Adicionar ao Binder";
@@ -459,6 +475,12 @@ export function renderBinder() {
   else if (!list.length) grid.replaceChildren(el("div", { class: "empty" },
     el("strong", { text: open && !bFilt.q && !bFilt.artist ? "Pasta vazia" : "Nenhum card aqui" }),
     el("span", { text: open && !bFilt.q && !bFilt.artist ? "Toque em Selecionar, marque os cards e mova para esta pasta." : "Mude a busca ou o filtro." })));
+  else if (wish && bFolder === "all" && bf.length && !todosEmGrade && !selecting && !bFilt.q && !bFilt.artist)
+    // Wishlist com pastas: uma fileira para "Todos" e uma para cada pasta, cada uma com "Ver todos"
+    grid.replaceChildren(
+      fileira("Todos", all, () => { todosEmGrade = true; render(); }),
+      ...bf.map((f) => fileira(f.name, all.filter((c) => c.folder_id === f.id), () => { bFolder = f.id; render(); })).filter(Boolean),
+      none.length ? fileira("Sem pasta", none, () => { bFolder = "none"; render(); }) : "");
   else grid.replaceChildren(...list.map((c) => {
     const src = c.image_path && estado.photoUrls.get(c.image_path);
     const on = selected.has(c.id);
