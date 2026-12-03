@@ -18,8 +18,8 @@ import com.popcollection.api.auth.SupabaseJwt;
 import com.popcollection.api.auth.SupabaseProperties;
 
 /**
- * Quem pode chamar o quê: status, saúde e Swagger são públicos;
- * todo o resto exige o token de login do Supabase.
+ * Quem pode chamar o quê: status, saúde, Swagger e /api/publico/** (entrar pelo @username e conferir
+ * se um @username está livre no cadastro) são públicos; todo o resto exige o token de login do Supabase.
  * Antes de tudo (depois do CORS), o {@link TamanhoMaximo} recusa pedidos acima de 1 MB.
  * Depois de ler o token, o {@link LimiteDeChamadas} confere se a conta (ou o IP, sem login) não passou do limite.
  */
@@ -39,7 +39,7 @@ public class SecurityConfig {
                 .headers(h -> h.cacheControl(c -> c.disable()))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/status", "/actuator/health/**",
-                                "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
+                                "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**", "/api/publico/**").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(rs -> rs.jwt(Customizer.withDefaults())
                         .authenticationEntryPoint(new TokenRecusado()))

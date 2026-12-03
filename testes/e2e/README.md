@@ -8,6 +8,7 @@ Testes com [Playwright](https://playwright.dev) dos fluxos principais, no comput
 - seguir outra colecionadora, ela receber o aviso e seguir de volta;
 - baixar os próprios dados (planilha CSV) e excluir a conta, conferindo que tudo saiu do banco;
 - sem internet: abrir com a última cópia e as fotos, não deixar gravar e apagar a cópia ao sair;
+- criar conta já com o @usuário e entrar pelo usuário (senha errada e usuário que não existe dão a mesma mensagem);
 - pesquisa com mais de 20 pessoas (botão "Ver mais") e perfil com mais de 120 cards, que chegam em partes.
 
 Qualquer erro de JavaScript ou bloqueio da Content-Security-Policy do `index.html` faz o teste falhar. O servidor dos testes troca, só na CSP, os endereços da API e do Supabase pelos locais.

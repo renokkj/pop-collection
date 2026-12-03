@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.ErrorResponse;
 
 import com.popcollection.api.auth.ContaIndisponivel;
+import com.popcollection.api.auth.FalhaAoEntrar;
 import com.popcollection.api.config.TamanhoMaximo;
 import com.popcollection.api.foto.FotosIndisponiveis;
 
@@ -95,6 +96,30 @@ public class ApiExceptionHandler {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());
         problem.setTitle("Conta indisponível");
         return problem;
+    }
+
+    /** Entrar pelo @username: a mesma mensagem para usuário que não existe e para senha errada. */
+    @ExceptionHandler(FalhaAoEntrar.class)
+    ResponseEntity<ProblemDetail> handleEntrar(FalhaAoEntrar ex) {
+        return switch (ex.motivo()) {
+            case SENHA_ERRADA -> {
+                ProblemDetail p = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "Usuário ou senha incorretos.");
+                p.setTitle("Não deu para entrar");
+                yield ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(p);
+            }
+            case EMAIL_NAO_CONFIRMADO -> {
+                ProblemDetail p = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN,
+                        "Confirme seu e-mail pelo link que enviamos antes de entrar.");
+                p.setTitle("E-mail não confirmado");
+                yield ResponseEntity.status(HttpStatus.FORBIDDEN).body(p);
+            }
+            case MUITAS_TENTATIVAS -> {
+                ProblemDetail p = ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS,
+                        "Muitas tentativas. Espere alguns minutos e tente de novo.");
+                p.setTitle("Muitas tentativas");
+                yield ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).header("Retry-After", "60").body(p);
+            }
+        };
     }
 
     /** Última barreira: uma regra do banco recusou os dados (a API confere antes, então é raro). */

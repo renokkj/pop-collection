@@ -120,7 +120,7 @@ public class LimiteDeChamadas extends OncePerRequestFilter {
      * O X-Forwarded-For não serve: quem chama pode escrever o que quiser no começo dele.
      * Sem Cloudflare (no computador e nos testes), vale o endereço da conexão.
      */
-    static String ip(HttpServletRequest req) {
+    public static String ip(HttpServletRequest req) {
         String cloudflare = req.getHeader("CF-Connecting-IP");
         if (cloudflare != null && !cloudflare.isBlank()) {
             return cloudflare.trim();

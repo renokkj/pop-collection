@@ -2,12 +2,12 @@
 import { $, notice, show, toast } from "./base.js";
 import { photoExp } from "./fotos.js";
 import { setGroups } from "./contas.js";
-import { api, sb } from "./api.js";
+import { api, apiPublica, sb } from "./api.js";
 import { estado } from "./estado.js";
 import { loadAll } from "./dados.js";
 import { closeForm, resetForm } from "./cadastro.js";
 import { closeGroups } from "./grupos.js";
-import { openSetup } from "./perfil.js";
+import { cleanUser, openSetup, userChecker, userProblem } from "./perfil.js";
 import { loadNotifs } from "./social.js";
 import { applyHash } from "./telas.js";
 import { render } from "./render.js";
@@ -15,10 +15,22 @@ import { apagarCopias, lerCopia, semInternet } from "./offline.js";
 
 // ---------- login / cadastro ----------
 let mode = "login";
+// no cadastro ainda não tem login: o @usuário é conferido pela rota pública da API
+let userCheck = null;
+const livreNoCadastro = (u) => apiPublica("/api/publico/usuario-disponivel?username=" + encodeURIComponent(u));
+// "isa@exemplo.com" é e-mail; "isa.collects" ou "@isa.collects" é @usuário
+const ehEmail = (v) => /^[^@\s]+@[^@\s]+$/.test(v);
 export function setMode(m) {
   mode = m;
   document.querySelectorAll("#authView .tabs button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.mode === m)));
   $("aSubmit").textContent = m === "login" ? "Entrar" : m === "signup" ? "Criar conta" : "Enviar link de recuperação";
+  // Entrar aceita e-mail ou @usuário; criar conta pede os dois; recuperar a senha, só o e-mail
+  $("aEmailLabel").textContent = m === "login" ? "E-mail ou usuário" : "E-mail";
+  $("aEmail").type = m === "login" ? "text" : "email";
+  $("aEmail").autocomplete = m === "login" ? "username" : "email";
+  $("aUserWrap").hidden = m !== "signup";
+  $("aUser").required = m === "signup";
+  if (m === "signup" && !userCheck) userCheck = userChecker($("aUser"), $("aUserMsg"), "Letras minúsculas, números, ponto e sublinhado.", livreNoCadastro);
   $("aPassWrap").hidden = m === "forgot";
   $("aPass").required = m !== "forgot";
   $("aPass").autocomplete = m === "signup" ? "new-password" : "current-password";
@@ -41,7 +53,8 @@ const PT_ERR = {
 const SENHA_MINIMA = 8;
 const SENHA_FRACA = "A senha precisa ter pelo menos 8 caracteres, com letras e números.";
 export const senhaForte = (s) => s.length >= SENHA_MINIMA && /\p{L}/u.test(s) && /\d/.test(s);
-const ptError = (e) => PT_ERR[e?.message] || (e?.code === "weak_password" ? SENHA_FRACA : null) || (e?.status === 429 ? "Muitas tentativas. Espere um pouco e tente de novo." : "Não deu certo: " + (e?.message || "erro desconhecido"));
+// erros da API (login pelo @usuário) já chegam em português
+const ptError = (e) => e?.problem?.detail || PT_ERR[e?.message] || (e?.code === "weak_password" ? SENHA_FRACA : null) || (e?.status === 429 ? "Muitas tentativas. Espere um pouco e tente de novo." : "Não deu certo: " + (e?.message || "erro desconhecido"));
 
 document.querySelectorAll("#authView .tabs button").forEach((b) => b.addEventListener("click", () => setMode(b.dataset.mode)));
 $("aForgot").addEventListener("click", () => setMode(mode === "forgot" ? "login" : "forgot"));
@@ -52,12 +65,32 @@ $("authForm").addEventListener("submit", async (e) => {
   const btn = $("aSubmit"); btn.disabled = true; authMsg("");
   const redirectTo = location.origin + location.pathname;
   try {
-    if (mode === "login") {
+    if (mode === "login" && !ehEmail(email)) {
+      // pelo @usuário: a API confere a senha e devolve só a sessão (o e-mail da conta nunca vem para o site)
+      const usuario = cleanUser(email);
+      if (!usuario) { authMsg("Escreva seu e-mail ou nome de usuário."); return; }
+      const slow = setTimeout(() => authMsg("Acordando o servidor do Pop Collection… pode levar até um minuto.", "ok"), 5000);
+      let sessao;
+      try { sessao = await apiPublica("/api/publico/entrar", { method: "POST", body: { usuario, senha: password } }); }
+      catch (err) {
+        if (!err.problem?.detail) err.problem = { detail: "Não consegui falar com o servidor agora. Tente de novo ou entre com o e-mail." };
+        throw err;
+      } finally { clearTimeout(slow); }
+      authMsg("");
+      const { error } = await sb.auth.setSession(sessao);
+      if (error) throw error;
+    } else if (mode === "login") {
       const { error } = await sb.auth.signInWithPassword({ email, password });
       if (error) throw error;
     } else if (mode === "signup") {
+      const username = cleanUser($("aUser").value);
+      const bad = username ? userProblem(username) : "Escolha um nome de usuário.";
+      if (bad) { authMsg(bad); $("aUser").focus(); return; }
       if (!senhaForte(password)) { authMsg(SENHA_FRACA); return; }
-      const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: redirectTo } });
+      const livre = await livreNoCadastro(username).catch(() => null);
+      if (livre && !livre.disponivel) { authMsg(`@${username} já está em uso. Escolha outro.`); $("aUser").focus(); return; }
+      // o @usuário fica guardado na conta e preenche a tela "Crie o perfil" no primeiro acesso
+      const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: redirectTo, data: { username } } });
       if (error) throw error;
       if (!data.session) authMsg("Conta criada! Enviamos um link para " + email + ". Confirme o e-mail e depois entre.", "ok");
     } else {
