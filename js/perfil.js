@@ -108,6 +108,15 @@ $("psForm").addEventListener("submit", async (e) => {
 });
 
 // tela do perfil: foto no centro, nome, @username e Editar; embaixo, Binder e Wishlist em carrossel
+// ícones dos botões redondos do perfil (traço, sem preenchimento)
+const SINO = "M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0";
+const ENGRENAGEM = "M12 8.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4zM19.4 13.5l1.6 1.2-1.8 3.1-1.9-.7a7 7 0 0 1-1.7 1l-.3 2h-3.6l-.3-2a7 7 0 0 1-1.7-1l-1.9.7-1.8-3.1 1.6-1.2a7 7 0 0 1 0-2l-1.6-1.2 1.8-3.1 1.9.7a7 7 0 0 1 1.7-1l.3-2h3.6l.3 2a7 7 0 0 1 1.7 1l1.9-.7 1.8 3.1-1.6 1.2a7 7 0 0 1 0 2z";
+const icone = (d) => {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path"); path.setAttribute("d", d);
+  svg.append(path); return svg;
+};
 const ROW_MAX = 20; // cards por carrossel; o resto fica em "Ver tudo"
 export function renderPerfil() {
   const p = estado.profile;
@@ -128,10 +137,11 @@ export function renderPerfil() {
       statBtn(estado.followN.seguindo, "seguindo", () => openFollowList(p, "seguindo"))),
     p.favorite_groups && p.favorite_groups.length ? el("div", { class: "chips" }, ...p.favorite_groups.map((g) => el("span", { class: "chip", text: g }))) : "", // replaceChildren escreveria null como texto
     el("div", { class: "prof-btns" },
-      el("button", { class: "pill", type: "button", text: "Editar", onclick: openProfileEdit }),
-      el("button", { class: "pill pill-ghost pill-bell", type: "button", onclick: openNotifs, "aria-label": estado.unreadN ? plural(estado.unreadN, "aviso novo", "avisos novos") : "Avisos" },
-        "Avisos", estado.unreadN ? el("b", { class: "bell-n", text: String(estado.unreadN) }) : null),
-      el("button", { class: "pill pill-ghost", type: "button", text: "Configurações", onclick: openSettings })));
+      el("button", { class: "pill", type: "button", text: "Editar", onclick: openProfileEdit })),
+    el("div", { class: "prof-icons" },
+      el("button", { class: "round-btn pill-bell", type: "button", onclick: openNotifs, title: "Avisos", "aria-label": estado.unreadN ? plural(estado.unreadN, "aviso novo", "avisos novos") : "Avisos" },
+        icone(SINO), estado.unreadN ? el("b", { class: "bell-n", text: String(estado.unreadN) }) : null),
+      el("button", { class: "round-btn", type: "button", onclick: openSettings, title: "Configurações", "aria-label": "Configurações" }, icone(ENGRENAGEM))));
   heroBg($("prof"), p);
   $("pRows").replaceChildren(profRow("binder", p.binder_visibility), profRow("wishlist", p.wishlist_visibility));
 }

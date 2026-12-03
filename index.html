@@ -25,16 +25,16 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="Pop Collection">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&family=Quicksand:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=31">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800;900&display=swap">
+<link rel="stylesheet" href="style.css?v=33">
 <style>html,body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
 </head>
 <body>
 
 <!-- Tela de login / cadastro -->
 <section class="wrap" id="authView" hidden>
-  <div class="auth">
-    <div class="cards-deco" aria-hidden="true"><span></span><span></span><span></span></div>
+  <div class="auth auth-login">
+    <img class="auth-logo" src="icons/logo.svg" alt="" width="56" height="56">
     <div>
       <h1>Pop Collection</h1>
       <p>Controle as compras, os pagamentos e a chegada dos seus photocards, monte o Binder e a Wishlist e siga outros colecionadores.</p>
@@ -144,11 +144,11 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-6"/></svg>
         <span>Financeiro</span>
       </a>
-      <a href="#busca" data-sec="busca" class="nav-desk">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>
-        <span>Colecionadores</span>
-      </a>
     </div>
+    <label class="nav-search" id="navSearch">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>
+      <input type="search" id="navQuery" placeholder="Colecionadores" aria-label="Buscar colecionadores por @username ou nome" autocomplete="off" autocapitalize="none" spellcheck="false">
+    </label>
     <a class="side-me" href="#perfil" id="meSide" aria-label="Meu perfil">
       <span class="avatar sm" id="meSideAv"></span>
       <span class="side-me-txt"><b id="meSideName"></b><span id="meSideUser"></span></span>
@@ -181,6 +181,7 @@
     <section class="sec" id="secCompras" aria-labelledby="hCompras" hidden>
       <div class="sec-head">
         <h1 id="hCompras">Compras</h1>
+        <button class="help-btn" type="button" id="cHelp" aria-expanded="false" aria-controls="stepHint" aria-label="Como funciona esta etapa">?</button>
         <div class="sec-btns">
           <button class="btn-ghost btn-groups" type="button" id="openGroups" aria-haspopup="dialog" title="Cards comprados juntos (GOM, CEG), com fretes e taxa divididos"><svg class="btn-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="11" height="15" rx="2"/><path d="M4 7v11a3 3 0 0 0 3 3h8"/></svg>Grupos</button>
           <button class="btn-primary btn-add" type="button" id="openAdd" aria-haspopup="dialog">+ Registrar compra</button>
@@ -194,6 +195,7 @@
       <p class="step-hint" id="stepHint"></p>
       <div class="filters" id="filters">
         <input type="search" id="qName" placeholder="Buscar pelo nome" aria-label="Buscar compra pelo nome">
+        <button class="filter-btn" type="button" id="qMore" aria-expanded="false" aria-label="Filtrar por artista e categoria"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
         <select id="qArtist" aria-label="Filtrar por grupo de K-pop"></select>
         <select id="qKind" aria-label="Filtrar por categoria"></select>
         <button class="icon-btn" type="button" id="qClear" hidden>Limpar filtros</button>
@@ -214,6 +216,7 @@
       <div class="folder-head" id="bFolderHead" hidden></div>
       <div class="filters" id="bFilters">
         <input type="search" id="bName" placeholder="Buscar pelo nome" aria-label="Buscar no Binder pelo nome">
+        <button class="filter-btn" type="button" id="bMore" aria-expanded="false" aria-label="Filtrar por artista"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
         <select id="bArtist" aria-label="Filtrar por grupo de K-pop"></select>
       </div>
       <div class="notice soft" id="bNoArtist" hidden></div>
@@ -595,6 +598,6 @@
 <!-- integrity: o navegador só roda o arquivo se ele for exatamente este (protege se o CDN for adulterado) -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
 <script src="config.js?v=27"></script>
-<script type="module" src="js/main.js?v=40"></script>
+<script type="module" src="js/main.js?v=41"></script>
 </body>
 </html>

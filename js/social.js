@@ -164,7 +164,7 @@ export function renderBusca() {
   }
   else if (busy) box.replaceChildren(el("div", { class: "people-msg", text: "Buscando…" }));
   else if (error) box.replaceChildren(el("div", { class: "people-msg", text: "Não consegui buscar agora. Confira a conexão e tente de novo." }));
-  else if (!list.length) box.replaceChildren(el("div", { class: "people-msg", text: `Ninguém encontrado para "${q}".` }));
+  else if (!list.length) box.replaceChildren(el("div", { class: "people-msg", text: `Ninguém encontrado para "${q}".` }), ...seguindo());
   else {
     const nq = norm(q.replace(/^@+/, ""));
     box.replaceChildren(el("div", { class: "people" }, ...list.map((p) => {
@@ -172,6 +172,11 @@ export function renderBusca() {
       return personRow(p, g && !norm(p.username).includes(nq) && !norm(p.display_name).includes(nq) ? `@${p.username} · curte ${g}` : null);
     })), ...(sState.more ? [el("div", { class: "form-btns people-more" },
       el("button", { class: "btn-ghost", type: "button", id: "sMore", disabled: sState.loadingMore, onclick: searchMore,
-        text: sState.loadingMore ? "Carregando…" : "Ver mais colecionadores" }))] : []));
+        text: sState.loadingMore ? "Carregando…" : "Ver mais colecionadores" }))] : []), ...seguindo());
   }
+}
+// "Quem você segue" embaixo dos resultados da busca
+function seguindo() {
+  return estado.myFollowing && estado.myFollowing.length
+    ? [el("h2", { class: "people-h", text: "Quem você segue" }), el("div", { class: "people" }, ...estado.myFollowing.map((x) => personRow(x)))] : [];
 }

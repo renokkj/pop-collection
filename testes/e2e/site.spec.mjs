@@ -96,7 +96,7 @@ test("seguir outra colecionadora e ela receber o aviso", async ({ page, browser 
 
   const luna = await entrarComContaNova(page, "Luna");
   await irPara(page, "busca");
-  await page.locator("#sQuery").fill(jiwoo.username);
+  await page.locator("#sQuery, #navQuery").locator("visible=true").fill(jiwoo.username);
   await page.locator("#sResults").getByRole("link", { name: new RegExp("Jiwoo") }).click();
   await expect(page.locator("#vProf")).toContainText("@" + jiwoo.username);
   await page.locator("#vProf").getByRole("button", { name: "Seguir @" + jiwoo.username }).click();
@@ -135,7 +135,7 @@ test("pesquisa e perfil grandes chegam em partes", async ({ page, browser }) => 
 
   await entrarComContaNova(page, "Luna");
   await irPara(page, "busca");
-  await page.locator("#sQuery").fill(prefixo);
+  await page.locator("#sQuery, #navQuery").locator("visible=true").fill(prefixo);
   const pessoas = page.locator("#sResults .person");
   await expect(pessoas).toHaveCount(20);
   await page.getByRole("button", { name: "Ver mais colecionadores" }).click();

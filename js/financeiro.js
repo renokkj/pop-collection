@@ -84,8 +84,6 @@ export function renderFin() {
 
   const catRows = d.porCategoria.map((c) => [c.nome, num(c.valor), plural(c.cards, "card", "cards")]);
   const months = new Map(d.porMes.map((m) => [m.mes, num(m.valor)]));
-  const monthRows = [...d.porMes].reverse().slice(0, 12)
-    .map((m) => [`${MES[Number(m.mes.slice(5, 7)) - 1]} ${m.mes.slice(0, 4)}`, num(m.valor)]);
   const arq = d.arquivado || { total: 0, cards: 0 };
 
   // filter(Boolean): replaceChildren escreveria "null" na tela para as partes que não aparecem
@@ -100,9 +98,7 @@ export function renderFin() {
     splitBar([["Photocards", num(d.emPhotocards)], ["Fretes", num(d.emFretes)], ["Taxas", num(d.emTaxas)]]),
     box("Gasto nos últimos 12 meses", null, monthColumns(months),
       el("p", { class: "hint", text: "Pela data da compra. Fretes de grupo entram no mês em que o grupo foi criado." })),
-    el("div", { class: "home-grid" },
-      box("Por mês", null, bars(monthRows, null)),
-      box("Por categoria", null, bars(catRows, d.presentes ? plural(d.presentes, "presente sem custo", "presentes sem custo") + " fora da conta." : null))),
+    box("Por categoria", null, bars(catRows, d.presentes ? plural(d.presentes, "presente sem custo", "presentes sem custo") + " fora da conta." : null)),
     num(d.faltaPagar) > 0 ? el("div", { class: "fin-foot" },
       el("span", { text: `Falta pagar ${money(d.faltaPagar)}.` }),
       el("button", { class: "btn-primary", type: "button", text: "Ver pagamentos pendentes", onclick: () => go("compras", "pay") })) : null,
