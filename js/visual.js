@@ -22,5 +22,43 @@ function alterna(btn, alvo, classe) {
   });
 }
 alterna($("cHelp"), $("secCompras"), "show-hint");
-alterna($("qMore"), $("filters"), "open");
-alterna($("bMore"), $("bFilters"), "open");
+// a dica do "?" é uma janelinha: fecha ao tocar fora dela ou com Esc
+const fechaDica = () => { $("cHelp").setAttribute("aria-expanded", "false"); $("secCompras").classList.remove("show-hint"); };
+document.addEventListener("click", (e) => { if ($("secCompras").classList.contains("show-hint") && !$("cHelp").contains(e.target) && !$("stepHint").contains(e.target)) fechaDica(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("secCompras").classList.contains("show-hint")) { fechaDica(); $("cHelp").focus(); } });
+
+// filtros no celular: o botão ao lado da busca abre uma janelinha flutuante com as opções
+const celular = matchMedia("(max-width: 899px)");
+function janelaDeFiltros(btn, barra) {
+  const pop = document.createElement("div");
+  pop.className = "filter-pop";
+  pop.id = barra.id + "Pop";
+  pop.setAttribute("role", "group");
+  pop.setAttribute("aria-label", "Filtros");
+  const titulo = document.createElement("p");
+  titulo.className = "filter-pop-t";
+  titulo.textContent = "Filtrar";
+  pop.append(titulo);
+  barra.append(pop);
+  btn.setAttribute("aria-controls", pop.id);
+  const opcoes = [...barra.querySelectorAll(":scope > select, :scope > .icon-btn")];
+  // no celular as opções moram na janelinha; no computador voltam para a barra, ao lado da busca
+  const arruma = () => { if (celular.matches) pop.append(...opcoes); else pop.before(...opcoes); };
+  arruma();
+  celular.addEventListener("change", () => { arruma(); fecha(); });
+  const fecha = () => { btn.setAttribute("aria-expanded", "false"); barra.classList.remove("open"); };
+  btn.addEventListener("click", () => {
+    const on = btn.getAttribute("aria-expanded") !== "true";
+    btn.setAttribute("aria-expanded", String(on));
+    barra.classList.toggle("open", on);
+  });
+  document.addEventListener("click", (e) => { if (barra.classList.contains("open") && !barra.contains(e.target)) fecha(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && barra.classList.contains("open")) { fecha(); btn.focus(); } });
+}
+janelaDeFiltros($("qMore"), $("filters"));
+janelaDeFiltros($("bMore"), $("bFilters"));
+
+// Início: ao cruzar 1100 px de largura, redesenha (três colunas no computador, uma coluna no resto)
+import { inicioLargo } from "./telas.js";
+import { render } from "./render.js";
+inicioLargo.addEventListener("change", () => render());

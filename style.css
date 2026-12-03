@@ -877,22 +877,13 @@ dialog.sheet::backdrop { background: rgba(8, 4, 20, .7); }
 .brand { font-family: var(--f-display); font-weight: 700; }
 
 @media (min-width: 1100px) {
-  /* Início: pendências no meio e os números numa coluna à direita */
-  #secInicio { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(240px, .72fr); grid-template-areas: "h h h" "pay arr total" "pay arr caminho" "pay arr aguard" "pay arr pago" "due bind wish"; gap: 16px 20px; align-items: start; }
-  #secInicio > h1 { grid-area: h; }
-  #secInicio .summary, #secInicio .home, #secInicio .tiles, #secInicio .home-grid { display: contents; }
-  #secInicio .home > * { grid-column: 1 / -1; }
-  #secInicio .summary > .big { grid-area: total; }
-  #secInicio .summary > div:nth-child(2) { grid-area: pago; }
-  #secInicio .summary > div:nth-child(3) { grid-area: due; }
-  #secInicio .tiles > .tile:nth-child(1) { grid-area: aguard; }
-  #secInicio .tiles > .tile:nth-child(2) { grid-area: caminho; }
-  #secInicio .tiles > .tile-binder { grid-area: bind; }
-  #secInicio .tiles > .tile-wish { grid-area: wish; }
-  #secInicio .home-grid > .box:nth-child(1) { grid-area: pay; }
-  #secInicio .home-grid > .box:nth-child(2) { grid-area: arr; }
+  /* Início: três colunas independentes (pendências | chegadas e coleção | números) */
+  #home { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(240px, .72fr); gap: 20px; align-items: start; }
+  .home-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .home-col > .summary { display: block; }
+  .home-col > .summary > div { height: auto; }
   #secInicio .summary > div, #secInicio .tile { min-height: 0; }
-  #secInicio .summary .big .value { font-size: 1.7rem; }
+  #secInicio .summary .big .value { font-size: 2.4rem; }
 
   /* Compras: filtros à esquerda, lista no meio, botões à direita */
   #secCompras { display: grid; grid-template-columns: 220px minmax(0, 1fr) 210px; grid-template-areas: "h h h" "f tabs btns" "f hint btns" "f panel btns"; gap: 16px 24px; align-items: start; }
@@ -1157,3 +1148,40 @@ body:has(#secInicio:not([hidden])), body:has(#secFinanceiro:not([hidden])), body
 select { background-color: transparent; }
 select option { background: var(--surface); color: var(--fg); }
 .auth h1 + p, .auth > div > h1 + p { margin-top: 14px; }
+
+/* Wishlist como no Figma: pastas em duas colunas, fileiras com título pequeno e mais cards por linha */
+.wrow-head h2 { font-size: 1.02rem; font-weight: 700; letter-spacing: -0.01em; }
+.wrow:first-child .wrow-head h2 { color: var(--accent); }
+.wrow-n { font-size: .78rem; font-weight: 500; }
+.wrow-head .linkbtn { text-decoration: none; color: var(--muted); font-weight: 500; font-size: .8rem; }
+.wrow-head .linkbtn:hover { color: var(--fg); }
+@media (min-width: 1100px) {
+  #bFolders { display: grid; grid-template-columns: repeat(2, 88px); gap: 14px 16px; align-content: start; }
+  #bFolders .folder, #bFolders .folder-cover { width: 88px; }
+  .wrow .prow-item { width: 122px; }
+  body::before { width: 380px; right: -200px; top: 40vh; }
+}
+
+/* "+" sempre no meio do botão */
+.folder-new .folder-cover span, .fab-main { line-height: 1; }
+.folder-new .folder-cover { display: grid; place-items: center; }
+.folder-new .folder-cover span { display: block; font-size: 1.7rem; font-weight: 400; color: var(--paper); transform: translateY(-.06em); }
+.fab-main { padding-bottom: .1em; }
+@media (max-width: 899px) { #secCompras .sec-head { row-gap: 20px; } }
+@media (max-width: 899px) { #filters.open select { flex: 1 1 100%; } }
+/* janelinha de filtros (celular) */
+.filter-pop { display: none; }
+@media (max-width: 899px) {
+  #filters, #bFilters { position: relative; flex-wrap: nowrap; }
+  .filters.open .filter-pop { display: flex; flex-direction: column; gap: 10px; position: absolute; z-index: 20; top: calc(100% + 8px); right: 0; width: min(300px, 100%); padding: 16px; background: var(--surface); border: 1.5px solid var(--line-strong); border-radius: 22px; box-shadow: 0 18px 40px rgba(0, 0, 0, .6); }
+  .filter-pop-t { margin: 0 0 2px 4px; font-weight: 800; font-size: 1.05rem; letter-spacing: -0.02em; }
+  .filter-pop select { display: block !important; width: 100%; flex: none !important; background: var(--sunken); }
+  .filter-pop .icon-btn { align-self: flex-start; }
+  .filter-pop .icon-btn[hidden] { display: none; }
+  .filter-btn[aria-expanded=true] { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+}
+/* dica do "?" em Compras (celular): janelinha flutuante abaixo do botão */
+@media (max-width: 899px) {
+  #secCompras { position: relative; }
+  #secCompras.show-hint .step-hint { position: absolute; z-index: 20; top: 62px; right: 0; width: min(300px, 100%); margin: 0; padding: 16px 18px; background: var(--surface); border: 1.5px solid var(--line-strong); border-radius: 22px; box-shadow: 0 18px 40px rgba(0, 0, 0, .6); color: var(--fg); font-size: .92rem; }
+}
