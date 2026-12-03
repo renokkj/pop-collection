@@ -245,8 +245,17 @@ export const box = (title, link, ...kids) => el("section", { class: "box" },
   el("div", { class: "box-head" }, el("h2", { text: title }), link || null), ...kids);
 export const linkBtn = (text, s, t) => el("button", { class: "linkbtn", type: "button", text, onclick: () => go(s, t) });
 
+// a partir de 1100 px o Início vira três colunas (js/visual.js redesenha ao cruzar essa largura)
+export const inicioLargo = matchMedia("(min-width: 1100px)");
+
 export function renderInicio(sm) {
   const home = $("home");
+  // o resumo (Total, Já pago, Falta pagar): no computador largo cada número vai para a sua coluna;
+  // no resto (e sem dados) volta inteiro para o lugar dele, acima de tudo
+  const resumo = $("secInicio").querySelector(".summary");
+  const [sTotal, sPago, sFalta] = [$("sTotal"), $("sPaid"), $("sDue")].map((x) => x.parentElement);
+  resumo.append(sTotal, sPago, sFalta);
+  resumo.hidden = false;
   if (estado.loading) { home.replaceChildren(el("div", { class: "empty" }, el("strong", { text: "Carregando…" }))); return; }
   if (!estado.cards.length && !estado.archived.count) {
     home.replaceChildren(el("div", { class: "box empty welcome" },
@@ -263,24 +272,13 @@ export function renderInicio(sm) {
   const wc = wishCards();
   const payDue = sm.dueSum;
 
-  // 1) precisa de atenção
-  const tiles = el("div", { class: "tiles" },
-    el("button", { class: "tile" + (pay.length ? " warn" : ""), type: "button", onclick: () => go("compras", "pay") },
-      el("span", { class: "label", text: "Aguardando pagamento" }),
-      el("span", { class: "value num", text: pay.length }),
-      el("span", { class: "sub", text: payDue > 0 ? "faltam " + money(payDue) : "nada a pagar" })),
-    el("button", { class: "tile" + (arr.length ? " info-t" : ""), type: "button", onclick: () => go("compras", "arr") },
-      el("span", { class: "label", text: "A caminho" }),
-      el("span", { class: "value num", text: arr.length }),
-      el("span", { class: "sub", text: arr.length ? "pagos, esperando chegar" : "nenhum card a caminho" })),
-    el("button", { class: "tile tile-binder", type: "button", onclick: () => go("binder") },
-      el("span", { class: "label", text: "No Binder" }),
-      el("span", { class: "value num", text: bc.length }),
-      el("span", { class: "sub", text: plural(new Set(bc.filter((c) => c.artist).map((c) => c.artist.toLowerCase())).size, "grupo", "grupos") + " · " + plural(scopeFolders("binder").length, "pasta", "pastas") })),
-    el("button", { class: "tile tile-wish", type: "button", onclick: () => go("wishlist") },
-      el("span", { class: "label", text: "Na Wishlist" }),
-      el("span", { class: "value num", text: wc.length }),
-      el("span", { class: "sub", text: wc.length ? "último: " + wc[0].name : "nenhum card desejado" })));
+  // 1) atalhos: aguardando pagamento, a caminho, Binder e Wishlist
+  const tile = (cls, label, value, sub, onclick) => el("button", { class: "tile" + cls, type: "button", onclick },
+    el("span", { class: "label", text: label }), el("span", { class: "value num", text: value }), el("span", { class: "sub", text: sub }));
+  const tAguarda = tile(pay.length ? " warn" : "", "Aguardando pagamento", pay.length, payDue > 0 ? "faltam " + money(payDue) : "nada a pagar", () => go("compras", "pay"));
+  const tCaminho = tile(arr.length ? " info-t" : "", "A caminho", arr.length, arr.length ? "pagos, esperando chegar" : "nenhum card a caminho", () => go("compras", "arr"));
+  const tBinder = tile(" tile-binder", "No Binder", bc.length, plural(new Set(bc.filter((c) => c.artist).map((c) => c.artist.toLowerCase())).size, "grupo", "grupos") + " · " + plural(scopeFolders("binder").length, "pasta", "pastas"), () => go("binder"));
+  const tWish = tile(" tile-wish", "Na Wishlist", wc.length, wc.length ? "último: " + wc[0].name : "nenhum card desejado", () => go("wishlist"));
 
   // 2) pagamentos pendentes: cards com valor em aberto e pedidos com frete ou taxa em aberto
   const payItems = [
@@ -295,16 +293,26 @@ export function renderInicio(sm) {
   // 3) próximas chegadas: as compras mais antigas primeiro
   const arrList = [...arr].sort((a, b) => buyDate(a).localeCompare(buyDate(b))).slice(0, 5);
 
+  const payBox = box("Pagamentos pendentes", pay.length ? linkBtn("Ver todos", "compras", "pay") : null,
+    payItems.length ? el("div", { class: "minis" }, ...payItems.slice(0, 5).map((x) => x.node))
+      : el("p", { class: "box-empty", text: "Tudo pago por enquanto." }));
+  const arrBox = box("Próximas chegadas", arr.length ? linkBtn("Ver todas", "compras", "arr") : null,
+    arrList.length ? el("div", { class: "minis" }, ...arrList.map((c) => mini(c, "comprado em " + fmtDate(buyDate(c)),
+      el("button", { class: "btn-ok btn-sm", type: "button", text: "Chegou ✓", "aria-label": "Chegou: " + c.name,
+        onclick: () => patch(c, { arrived: true, arrived_at: new Date().toISOString() }, "Chegou! Já está no Binder.") }))))
+      : el("p", { class: "box-empty", text: "Nenhum card a caminho." }));
+
+  if (!inicioLargo.matches) {
+    home.replaceChildren(el("div", { class: "tiles" }, tAguarda, tCaminho, tBinder, tWish), el("div", { class: "home-grid" }, payBox, arrBox));
+    return;
+  }
+  // computador largo: três colunas independentes, cada uma cresce sozinha (sem buraco entre as caixas).
+  // Mesmas posições de antes; só o "No Binder" sobe para logo abaixo de "Próximas chegadas".
+  const num = (n) => el("div", { class: "summary" }, n);
+  resumo.hidden = true;
   home.replaceChildren(
-    tiles,
-    el("div", { class: "home-grid" },
-      box("Pagamentos pendentes", pay.length ? linkBtn("Ver todos", "compras", "pay") : null,
-        payItems.length ? el("div", { class: "minis" }, ...payItems.slice(0, 5).map((x) => x.node))
-          : el("p", { class: "box-empty", text: "Tudo pago por enquanto." })),
-      box("Próximas chegadas", arr.length ? linkBtn("Ver todas", "compras", "arr") : null,
-        arrList.length ? el("div", { class: "minis" }, ...arrList.map((c) => mini(c, "comprado em " + fmtDate(buyDate(c)),
-          el("button", { class: "btn-ok btn-sm", type: "button", text: "Chegou ✓", "aria-label": "Chegou: " + c.name,
-            onclick: () => patch(c, { arrived: true, arrived_at: new Date().toISOString() }, "Chegou! Já está no Binder.") }))))
-          : el("p", { class: "box-empty", text: "Nenhum card a caminho." }))));
+    el("div", { class: "home-col" }, payBox, num(sFalta)),
+    el("div", { class: "home-col" }, arrBox, tBinder),
+    el("div", { class: "home-col" }, num(sTotal), tCaminho, tAguarda, num(sPago), tWish));
 
 }

@@ -5,7 +5,7 @@
 // - Fotos dos cards: cada caminho de foto é único e nunca muda, então a foto já vista vem da cópia
 //   guardada (mesmo com o link vencido). Ao sair da conta, o site apaga essas fotos.
 // Os dados (cards, perfil) não passam por aqui: o próprio site guarda a última cópia (js/offline.js).
-const SITE = "pc-site-v1";
+const SITE = "pc-site-v2";
 const FONTES = "pc-fontes-v1";
 const FOTOS = "pc-fotos"; // o mesmo nome em js/offline.js
 const MAX_FOTOS = 1500;
@@ -39,7 +39,9 @@ self.addEventListener("fetch", (e) => {
 async function redePrimeiro(req) {
   const cache = await caches.open(SITE);
   try {
-    const res = await fetch(req);
+    // "no-cache": sempre confere com o servidor, para não ficar com um módulo antigo do cache do navegador
+    // (os import dos js/ não têm ?v=, então só o main.js trocava de versão)
+    const res = await fetch(req.mode === "navigate" ? req : new Request(req, { cache: "no-cache" }));
     if (res.ok) cache.put(req, res.clone());
     return res;
   } catch (err) {
