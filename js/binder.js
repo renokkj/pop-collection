@@ -216,9 +216,10 @@ $("bdForm").addEventListener("submit", async (ev) => {
 
 // ---------- pastas: criar, renomear, capa e excluir ----------
 const fdlg = $("folderDialog");
-let fdEditing = null, fdScope = "binder", fdCover = undefined, fdBlob = null, fdSaving = false;
-function openFolder(f, scope) {
-  fdEditing = f; fdScope = f ? f.scope : scope || "binder"; fdCover = f ? f.cover_path : null; fdBlob = null;
+let fdEditing = null, fdScope = "binder", fdCover = undefined, fdBlob = null, fdSaving = false, fdDepois = null;
+// depois (opcional): o que fazer com a pasta nova assim que ela for criada (ex.: mover os cards selecionados)
+function openFolder(f, scope, depois = null) {
+  fdEditing = f; fdDepois = f ? null : depois; fdScope = f ? f.scope : scope || "binder"; fdCover = f ? f.cover_path : null; fdBlob = null;
   $("fdForm").reset();
   $("fdName").value = f ? f.name : "";
   $("fdTitle").textContent = f ? "Editar pasta" : "Nova pasta";
@@ -270,6 +271,9 @@ $("fdForm").addEventListener("submit", async (ev) => {
     } else {
       // a capa vai junto na criação: se a API recusar, nada fica pela metade
       const f = await createFolder(name, fdScope, cover || null);
+      const depois = fdDepois;
+      fdSaving = false; closeFolder();
+      if (depois) return await depois(f);
       bFolder = f.id;
       toast(`Pasta "${name}" criada. Use Selecionar para colocar cards nela.`);
     }
@@ -499,11 +503,15 @@ export function renderBinder() {
       ...bf.map((f) => el("option", { value: f.id, text: f.name })), el("option", { value: "none", text: "Sem pasta" }), el("option", { value: "new", text: "+ Nova pasta" }));
     to.disabled = !sel.length;
     to.addEventListener("change", async () => {
-      let id = to.value;
+      const id = to.value;
       if (id === "new") {
-        const name = (prompt("Nome da nova pasta") || "").trim();
-        if (!name) { to.value = ""; return; }
-        try { id = (await createFolder(name, scope)).id; } catch (e) { toast("Não foi possível criar a pasta."); return; }
+        // a janela de pasta do site; os cards vão para a pasta assim que ela for criada
+        to.value = "";
+        openFolder(null, scope, async (nova) => {
+          await moveCards(sel, nova.id, `${plural(sel.length, "card movido", "cards movidos")} para ${nova.name}.`);
+          selecting = false; selected.clear();
+        });
+        return;
       }
       const f = folderById(id);
       await moveCards(sel, f ? f.id : null, `${plural(sel.length, "card movido", "cards movidos")} ${f ? "para " + f.name : "para Sem pasta"}.`);

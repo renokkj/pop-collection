@@ -527,7 +527,7 @@ dialog.sheet-sm { width: min(520px, calc(100% - 32px)); }
 .acq-opt b { font-size: 0.92rem; }
 .acq-opt span { font-size: 0.8rem; color: var(--muted); font-weight: 400; }
 
-/* página do pedido */
+/* página do grupo */
 .gactions { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 8px; }
 .gactions button { flex: 1 1 auto; }
 .gcard { display: flex; flex-direction: column; }
@@ -604,6 +604,9 @@ dialog.sheet-sm { width: min(520px, calc(100% - 32px)); }
 .set-del { display: grid; gap: 10px; margin-top: 4px; padding: 12px; border-radius: 12px; background: var(--danger-soft); }
 .set-del p { margin: 0; font-size: 0.88rem; }
 .set-del .form-btns { justify-content: flex-end; }
+.set-pass { display: grid; gap: 10px; margin-top: 4px; }
+.set-pass input[type=password] { font: inherit; font-size: 0.95rem; padding: 8px 12px; width: 100%; min-width: 0; }
+.set-pass .form-btns { justify-content: flex-end; }
 #profileDialog textarea { resize: vertical; font: inherit; font-size: 0.95rem; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; width: 100%; box-sizing: border-box; }
 .at-input { background: var(--bg); border-radius: 8px; }
 .at-input input:focus-visible { outline: none; }
@@ -978,7 +981,7 @@ dialog.sheet::backdrop { background: rgba(8, 4, 20, .7); }
 .auth-login #aSubmit { align-self: center; width: min(100%, 320px); padding-block: 11px; margin-top: 8px; }
 .auth-login form { display: flex; }
 .auth-login form > #aForgot { order: 3; }
-.auth-login form > .msg { order: 4; }
+.auth-login form > .msg, .auth-login form > #aResend { order: 4; }
 .auth-login form > #aSubmit { order: 5; }
 @media (max-width: 640px) { .row.ghead .info .title { padding-right: 96px; } }
 @media (min-width: 900px) and (max-width: 1279px) {

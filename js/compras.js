@@ -8,7 +8,7 @@ import { render } from "./render.js";
 
 // ---------- Compras ----------
 const KIND_FILTERS = [["individual-nacional", "Individual Nacional"], ["individual-internacional", "Individual Internacional"], ["ceg-nacional", "CEG Nacional"], ["ceg-internacional", "CEG Internacional"], ["gift", "Presente"]];
-// a categoria de um card num pedido é a do pedido (o card pode ter ficado com a categoria antiga)
+// a categoria de um card num grupo é a do grupo (o card pode ter ficado com a categoria antiga)
 const kindKey = (c) => { const src = grp(c) || c; return (src.purchase_type || "individual") + "-" + (src.origin || "nacional"); };
 const filtering = () => !!(filt.q || filt.artist || filt.kind);
 const matches = (c) => (!filt.q || c.name.toLowerCase().includes(filt.q))
@@ -54,7 +54,7 @@ export function renderCompras(sm) {
   const panel = $("panel"); panel.replaceChildren();
   const list = byStage[estado.tab];
 
-  // monta a lista: cards soltos e blocos de pedido, na ordem do card mais recente
+  // monta a lista: cards soltos e blocos de grupo, na ordem do card mais recente
   const grouped = estado.tab !== "col" || estado.colView === "groups";
   const items = [], blocks = new Map();
   list.forEach((c) => {
@@ -64,11 +64,11 @@ export function renderCompras(sm) {
     if (!it) { it = { g, cards: [] }; blocks.set(g.id, it); items.push(it); }
     it.cards.push(c);
   });
-  // em Pagamento, pedidos com frete ou taxa em aberto aparecem mesmo sem cards aqui
+  // em Pagamento, grupos com frete ou taxa em aberto aparecem mesmo sem cards aqui
   if (estado.tab === "pay" && !on) estado.groups.filter((g) => !blocks.has(g.id) && !feesPaid(g)).reverse().forEach((g) => items.unshift({ g, cards: [] }));
 
   if (estado.tab === "col") {
-    // pedido com todos os cards concluídos: os fretes e a taxa entram no valor
+    // grupo com todos os cards concluídos: os fretes e a taxa entram no valor
     const full = estado.groups.filter((g) => { const m = members(g); return m.length && m.every((c) => stage(c) === "col"); });
     const colTotal = list.reduce((s, c) => s + total(c), 0) + (on ? 0 : full.reduce((s, g) => s + fees(g), 0));
     const viewSeg = estado.groups.length ? el("div", { class: "seg", role: "radiogroup", "aria-label": "Ver as compras concluídas" },

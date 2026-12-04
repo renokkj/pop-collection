@@ -17,7 +17,7 @@ export function thumb(c) {
   else box.append(el("span", { text: (c.name || "?").trim().charAt(0).toUpperCase() }));
   return box;
 }
-// pilha com até 3 fotos dos cards do pedido
+// pilha com até 3 fotos dos cards do grupo
 export function stack(list) {
   const box = el("div", { class: "stack", "aria-hidden": "true" });
   const top = list.slice(0, 3);
@@ -57,7 +57,7 @@ function deleteControls(c) {
     editButton(c),
     el("button", { class: "icon-btn", type: "button", text: "Excluir", "aria-label": "Excluir " + c.name, onclick: () => { estado.confirmDelete = c.id; render(); } }));
 }
-// dentro do bloco do pedido o card não repete a categoria; solto, mostra o pedido a que pertence
+// dentro do bloco do grupo o card não repete a categoria; solto, mostra o grupo a que pertence
 function infoBlock(c, inGroup) {
   const g = grp(c);
   return el("div", { class: "info" },
@@ -118,7 +118,7 @@ export function rowPay(c, inGroup) {
   return el("div", { class: rowClass(inGroup) }, thumb(c), infoBlock(c, inGroup), status, deleteControls(c));
 }
 export function rowArr(c, inGroup) {
-  // num pedido, "voltar" desmarca só o preço do card (os fretes do pedido valem para todos)
+  // num grupo, "voltar" desmarca só o preço do card (os fretes do grupo valem para todos)
   const undo = grp(c) ? { paid_price: false } : { paid_price: false, paid_shipping: false, paid_shipping_to_gom: false, paid_tax: false };
   const status = el("div", { class: "status" },
     el("span", { class: "pill ok", text: c.gift ? "Presente · sem custo" : "Pago integralmente" }),
@@ -136,7 +136,7 @@ export function rowCol(c, inGroup) {
   return el("div", { class: rowClass(inGroup) }, thumb(c), infoBlock(c, inGroup), status, el("div", { class: "actions" }, editButton(c)));
 }
 
-// cabeçalho do pedido em cada aba: nome, valores compartilhados e o andamento dos cards
+// cabeçalho do grupo em cada aba: nome, valores compartilhados e o andamento dos cards
 export function groupHead(g, here) {
   const m = members(g);
   const info = el("div", { class: "info" },
@@ -156,7 +156,7 @@ export function groupHead(g, here) {
     else if (here.length < m.length) note(`${m.length - here.length} de ${m.length} cards já saíram de Pagamento.`);
   } else if (estado.tab === "arr") {
     const arrived = countIn("col"), waiting = countIn("pay");
-    // um presente chega a Chegada mesmo com os fretes do pedido em aberto
+    // um presente chega a Chegada mesmo com os fretes do grupo em aberto
     status.append(feesPaid(g) ? el("span", { class: "pill ok", text: "Fretes e taxa pagos" })
       : el("span", { class: "pill warn" }, document.createTextNode("Falta pagar no grupo "), el("b", { class: "num", text: money(groupDue(g)) })));
     note(`${arrived} de ${plural(m.length, "card chegou", "cards chegaram")}` + (waiting ? ` · ${waiting} ainda em Pagamento` : ""));
@@ -165,7 +165,7 @@ export function groupHead(g, here) {
   } else {
     status.append(el("span", { class: "pill accent", text: `${here.length} de ${m.length} chegaram` }));
   }
-  // clicar no pedido abre a janela do pedido com os cards dele
+  // clicar no grupo abre a janela do grupo com os cards dele
   const open = () => openGroupDetail(g, false);
   const head = el("div", { class: "row ghead clickable", role: "button", tabindex: "0", "aria-haspopup": "dialog", "aria-label": "Abrir o grupo " + g.name },
     stack(m), info, status, el("div", { class: "actions" }, el("span", { class: "gopen", "aria-hidden": "true" }, el("span", { class: "gopen-txt", text: "Ver grupo" }), " ›")));
@@ -280,7 +280,7 @@ export function renderInicio(sm) {
   const tBinder = tile(" tile-binder", "No Binder", bc.length, plural(new Set(bc.filter((c) => c.artist).map((c) => c.artist.toLowerCase())).size, "grupo", "grupos") + " · " + plural(scopeFolders("binder").length, "pasta", "pastas"), () => go("binder"));
   const tWish = tile(" tile-wish", "Na Wishlist", wc.length, wc.length ? "último: " + wc[0].name : "nenhum card desejado", () => go("wishlist"));
 
-  // 2) pagamentos pendentes: cards com valor em aberto e pedidos com frete ou taxa em aberto
+  // 2) pagamentos pendentes: cards com valor em aberto e grupos com frete ou taxa em aberto
   const payItems = [
     ...estado.groups.filter((g) => feesDue(g) > 0).map((g) => ({ when: (g.created_at || "").slice(0, 10), node: el("div", { class: "mini" }, stack(members(g)),
       el("div", { class: "info" }, el("span", { class: "title", text: g.name }), el("span", { class: "from", text: "Fretes e taxa do grupo · falta " + money(feesDue(g)) })),

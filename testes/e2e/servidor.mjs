@@ -114,7 +114,18 @@ async function supabase(req, res) {
   }
   if (p === "/auth/v1/user") {
     const email = emailDoToken(req);
-    return email && contas.has(email) ? enviar(res, 200, usuario(contas.get(email))) : erroAuth(res, 401, "invalid JWT", "bad_jwt");
+    if (!email || !contas.has(email)) return erroAuth(res, 401, "invalid JWT", "bad_jwt");
+    const conta = contas.get(email);
+    // trocar a senha (Configurações → Trocar senha), com a mesma regra do cadastro
+    if (req.method === "PUT") {
+      const { password } = json();
+      if (password !== undefined) {
+        if (!password || password.length < 8 || !/\p{L}/u.test(password) || !/\d/.test(password))
+          return erroAuth(res, 422, "Password should be at least 8 characters.", "weak_password");
+        conta.senha = password;
+      }
+    }
+    return enviar(res, 200, usuario(conta));
   }
   if (p === "/auth/v1/logout") return enviar(res, 204, "");
   // e-mail da conta (a API chama com a chave secreta, para o login pelo @usuário)

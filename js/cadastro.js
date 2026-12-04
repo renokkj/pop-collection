@@ -19,7 +19,7 @@ export const HINT = {
   "ceg-internacional": "O frete até a GOM e as taxas são divididos conforme as regras da GOM: informe só a sua parte. O frete da GOM até você é só seu.",
 };
 
-// campos de frete e taxa (usados no card sem pedido e no pedido); campos escondidos contam como zero
+// campos de frete e taxa (usados no card sem grupo e no grupo); campos escondidos contam como zero
 export function feeInputs(onInput) {
   const f = { toGom: moneyInput(), tax: moneyInput(), ship: moneyInput(), toGomLabel: el("span"), taxLabel: el("span") };
   f.toGomWrap = el("label", { class: "f" }, f.toGomLabel, f.toGom);
@@ -51,7 +51,7 @@ export function feeInputs(onInput) {
 
 // ---------- cadastro de um ou mais photocards ----------
 // Cada card tem foto, nome, vendedor e preço próprios. O tipo e a origem valem para todos.
-// Com pedido, os fretes e a taxa ficam no pedido; sem pedido, cada card tem os seus.
+// Com grupo, os fretes e a taxa ficam no grupo; sem grupo, cada card tem os seus.
 let entries = [];
 const fGroupFees = feeInputs(updateFormTotal);
 $("fGroupFeeFields").append(...fGroupFees.nodes);
@@ -115,7 +115,7 @@ function addEntry(focus) {
   if (prev && prev.seller.value) e.seller.value = prev.seller.value;
   if (prev && prev.artist.value) e.artist.value = prev.artist.value;
   $("entries").append(e.node);
-  // dois ou mais cards: sugere juntar num pedido novo, levando os fretes já digitados
+  // dois ou mais cards: sugere juntar num grupo novo, levando os fretes já digitados
   if (entries.length === 2 && !estado.groupTouched && $("fGroup").value === "") {
     $("fGroup").value = "new";
     if (fGroupFees.empty()) fGroupFees.fill(prev.fees.values(radio("fType"), radio("fOrigin")));
@@ -146,7 +146,7 @@ $("fGroup").addEventListener("change", () => {
   if ($("fGroup").value === "new") $("fGroupName").focus();
 });
 
-// tipo e origem do que está sendo cadastrado (num pedido existente, vêm do pedido)
+// tipo e origem do que está sendo cadastrado (num grupo existente, vêm do grupo)
 function formKind() {
   const mode = $("fGroup").value;
   const g = mode && mode !== "new" ? estado.groupsById.get(mode) : null;
@@ -154,7 +154,7 @@ function formKind() {
 }
 export function updateKindFields() {
   const { mode, g, gift, t, o } = formKind();
-  // presente num pedido novo: o tipo e a origem valem para o pedido (e os fretes dele)
+  // presente num grupo novo: o tipo e a origem valem para o grupo (e os fretes dele)
   $("fTypeWrap").hidden = $("fOriginWrap").hidden = !!g || (gift && mode !== "new");
   $("fHint").textContent = gift ? "Presente: o card não tem custo nenhum e vai direto para a aba Chegada. Num grupo, ele não muda os fretes do grupo." : g ? "" : HINT[t + "-" + o];
   $("fGroupNameWrap").hidden = mode !== "new";
@@ -292,7 +292,7 @@ $("addForm").addEventListener("submit", async (ev) => {
       try { e.path = await uploadPhoto("card", e.photoBlob); uploaded.push(e.path); }
       catch (err) { photoFails++; }
     }));
-    // num pedido, os fretes próprios do card não são tocados (ficam guardados)
+    // num grupo, os fretes próprios do card não são tocados (ficam guardados)
     const values = (e) => {
       const base = { name: e.name.value.trim(), seller: e.seller.value.trim() || null, artist: artistName(e.artist.value),
         purchased_on: $("fDate").value || today(), folder_id };

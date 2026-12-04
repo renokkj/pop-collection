@@ -305,6 +305,42 @@ test.describe("sem internet", () => {
   });
 });
 
+test("trocar a senha em Configurações, conferindo a senha atual", async ({ page }) => {
+  const conta = await entrarComContaNova(page, "Rui");
+  await irPara(page, "perfil");
+  await page.locator("#secPerfil").getByRole("button", { name: "Configurações" }).click();
+  const janela = page.locator("#settingsDialog");
+  await janela.getByRole("button", { name: "Trocar senha" }).click();
+
+  // senha atual errada: não troca
+  await janela.getByLabel("Senha atual").fill("errada-123");
+  await janela.getByLabel("Nova senha").fill("nova-senha-456");
+  await janela.getByRole("button", { name: "Salvar nova senha" }).click();
+  await expect(page.locator("#stPassMsg")).toHaveText("A senha atual não confere.");
+
+  // senha nova fraca: nem chega a conferir
+  await janela.getByLabel("Senha atual").fill(conta.senha);
+  await janela.getByLabel("Nova senha").fill("12345678");
+  await janela.getByRole("button", { name: "Salvar nova senha" }).click();
+  await expect(page.locator("#stPassMsg")).toContainText("letras e números");
+
+  await janela.getByLabel("Nova senha").fill("nova-senha-456");
+  await janela.getByRole("button", { name: "Salvar nova senha" }).click();
+  await expect(page.locator("#toast")).toHaveText("Senha trocada.");
+  await expect(page.locator("#stPassForm")).toBeHidden();
+
+  // sai e entra com a senha nova; a antiga não serve mais
+  await janela.getByRole("button", { name: "Sair da conta" }).click();
+  await page.locator("#aEmail").fill(conta.email);
+  await page.locator("#aPass").fill(conta.senha);
+  await page.locator("#aSubmit").click();
+  await expect(page.locator("#aMsg")).toHaveText("E-mail ou senha incorretos.");
+  await page.locator("#aPass").fill("nova-senha-456");
+  await page.locator("#aSubmit").click();
+  await expect(page.locator("#appView")).toBeVisible();
+  await expect(page.locator("#authView")).toBeHidden();
+});
+
 test("criar conta com @usuário e entrar pelo usuário, sem revelar quem tem conta", async ({ page }) => {
   const id = ("isa" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)).slice(0, 20);
   const email = `${id}@teste.com`, senha = "senha-123";

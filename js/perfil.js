@@ -14,7 +14,7 @@ import { render } from "./render.js";
 
 // ---------- perfil ----------
 // Etapa 1: o seu perfil, com o Binder e a Wishlist em grade. Só mostra o que é da coleção:
-// nome, grupo e foto dos cards. Valores, pedidos, vendedor e datas ficam de fora.
+// nome, grupo de K-pop e foto dos cards. Valores, grupos de compra, vendedor e datas ficam de fora.
 const VIS_NAME = { todos: "Todos", so_eu: "Somente eu" };
 const RESERVED = ["admin", "administrador", "suporte", "support", "popcollection", "pop.collection", "pop_collection", "perfil", "busca", "colecionadores", "null", "undefined"];
 export const cleanUser = (v) => String(v || "").trim().replace(/^@+/, "").toLowerCase();
@@ -125,10 +125,25 @@ const icone = (d) => {
   svg.append(path); return svg;
 };
 const ROW_MAX = 20; // cards por carrossel; o resto fica em "Ver tudo"
+// "Tentar de novo" do perfil que não carregou: pede o perfil outra vez, sem recarregar a página
+async function tentarPerfilDeNovo() {
+  const btn = $("pRetry"); if (btn) { btn.disabled = true; btn.textContent = "Carregando…"; }
+  try {
+    estado.profile = await api("/api/perfil");
+    estado.followN = { seguidores: estado.profile.followers, seguindo: estado.profile.following };
+    loadNotifs();
+  } catch (err) {
+    if (err.status === 404) return openSetup(); // a conta ainda não criou o perfil
+    toast("Ainda não consegui. Tente de novo em instantes.");
+  }
+  render();
+}
 export function renderPerfil() {
   const p = estado.profile;
   if (!p) {
-    $("prof").replaceChildren(el("div", { class: "empty" }, el("strong", { text: "Perfil indisponível" }), el("span", { text: "Não consegui carregar seu perfil agora. Confira a conexão e recarregue a página." })));
+    $("prof").replaceChildren(el("div", { class: "empty" }, el("strong", { text: "Perfil indisponível" }),
+      el("span", { text: "Não consegui carregar seu perfil agora. Confira a conexão e tente de novo." }),
+      el("button", { class: "btn-ghost", type: "button", id: "pRetry", text: "Tentar de novo", onclick: tentarPerfilDeNovo })));
     $("pRows").replaceChildren();
     return;
   }

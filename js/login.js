@@ -39,7 +39,7 @@ export function setMode(m) {
   $("aPassHint").hidden = m !== "signup";
   $("aForgot").textContent = m === "forgot" ? "Voltar para o login" : "Esqueci minha senha";
   $("aForgot").hidden = m === "signup";
-  authMsg("");
+  authMsg(""); $("aResend").hidden = true;
 }
 export function authMsg(text, kind = "err", el = "aMsg") {
   const m = $(el); m.textContent = text; m.className = "msg " + kind; m.hidden = !text;
@@ -51,10 +51,10 @@ const PT_ERR = {
 };
 // a mesma regra do Supabase (Authentication → Sign In / Providers → Email): 8 caracteres, com letras e números
 const SENHA_MINIMA = 8;
-const SENHA_FRACA = "A senha precisa ter pelo menos 8 caracteres, com letras e números.";
+export const SENHA_FRACA = "A senha precisa ter pelo menos 8 caracteres, com letras e números.";
 export const senhaForte = (s) => s.length >= SENHA_MINIMA && /\p{L}/u.test(s) && /\d/.test(s);
 // erros da API (login pelo @usuário) já chegam em português
-const ptError = (e) => e?.problem?.detail || PT_ERR[e?.message] || (e?.code === "weak_password" ? SENHA_FRACA : null) || (e?.status === 429 ? "Muitas tentativas. Espere um pouco e tente de novo." : "Não deu certo: " + (e?.message || "erro desconhecido"));
+export const ptError = (e) => e?.problem?.detail || PT_ERR[e?.message] || (e?.code === "weak_password" ? SENHA_FRACA : null) || (e?.status === 429 ? "Muitas tentativas. Espere um pouco e tente de novo." : "Não deu certo: " + (e?.message || "erro desconhecido"));
 
 document.querySelectorAll("#authView .tabs button").forEach((b) => b.addEventListener("click", () => setMode(b.dataset.mode)));
 $("aForgot").addEventListener("click", () => setMode(mode === "forgot" ? "login" : "forgot"));
@@ -62,7 +62,7 @@ $("aForgot").addEventListener("click", () => setMode(mode === "forgot" ? "login"
 $("authForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   const email = $("aEmail").value.trim(), password = $("aPass").value;
-  const btn = $("aSubmit"); btn.disabled = true; authMsg("");
+  const btn = $("aSubmit"); btn.disabled = true; authMsg(""); $("aResend").hidden = true;
   const redirectTo = location.origin + location.pathname;
   try {
     if (mode === "login" && !ehEmail(email)) {
@@ -92,12 +92,30 @@ $("authForm").addEventListener("submit", async (e) => {
       // o @usuário fica guardado na conta e preenche a tela "Crie o perfil" no primeiro acesso
       const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: redirectTo, data: { username } } });
       if (error) throw error;
-      if (!data.session) authMsg("Conta criada! Enviamos um link para " + email + ". Confirme o e-mail e depois entre.", "ok");
+      if (!data.session) { authMsg("Conta criada! Enviamos um link para " + email + ". Confirme o e-mail e depois entre.", "ok"); $("aResend").hidden = false; }
     } else {
       const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo });
       if (error) throw error;
       authMsg("Se esse e-mail tiver conta, você vai receber um link para criar uma nova senha.", "ok");
     }
+  } catch (err) {
+    authMsg(ptError(err));
+    // e-mail ainda não confirmado: pelo e-mail dá para pedir o link de novo; pelo @usuário o site não sabe o e-mail
+    if (err?.message === "Email not confirmed" || err?.code === "email_not_confirmed") $("aResend").hidden = false;
+    else if (err?.status === 403 && mode === "login" && !ehEmail(email)) authMsg(ptError(err) + " Para receber o link de novo, entre com o e-mail.");
+  }
+  finally { btn.disabled = false; }
+});
+
+// "Reenviar o e-mail de confirmação": para quem criou a conta e perdeu ou não recebeu o link
+$("aResend").addEventListener("click", async () => {
+  const email = $("aEmail").value.trim();
+  if (!ehEmail(email)) { authMsg("Escreva o e-mail da conta para receber o link de novo."); return $("aEmail").focus(); }
+  const btn = $("aResend"); btn.disabled = true;
+  try {
+    const { error } = await sb.auth.resend({ type: "signup", email, options: { emailRedirectTo: location.origin + location.pathname } });
+    if (error) throw error;
+    authMsg("Se essa conta ainda não foi confirmada, enviamos o link de novo para " + email + ". Confira também o spam.", "ok");
   } catch (err) { authMsg(ptError(err)); }
   finally { btn.disabled = false; }
 });

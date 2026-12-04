@@ -9,7 +9,7 @@ import { patch, patchGroup, patchMany } from "./acoes.js";
 import { check, groupMoney, plural, rowArr, rowCol, rowPay, stack, thumb } from "./telas.js";
 import { render } from "./render.js";
 
-// ---------- janela de pedidos (lista + criar/editar) ----------
+// ---------- janela de grupos (lista + criar/editar) ----------
 export const gdlg = $("groupDialog");
 const gFees = feeInputs(updateGroupTotal);
 $("gFeeFields").append(...gFees.nodes);
@@ -33,7 +33,7 @@ export function renderGroupList() {
   box.replaceChildren(...estado.groups.map((g) => {
     const m = members(g);
     const d = groupDue(g);
-    // tocar no pedido abre a página dele: cards, pagamentos e todas as ações
+    // tocar no grupo abre a página dele: cards, pagamentos e todas as ações
     return el("button", { class: "gitem gitem-open", type: "button", "aria-label": "Abrir o grupo " + g.name, onclick: () => openGroupDetail(g, true) }, stack(m),
       el("div", { class: "info" },
         el("span", { class: "title", text: g.name }),
@@ -43,8 +43,8 @@ export function renderGroupList() {
       el("span", { class: "chev", "aria-hidden": "true", text: "›" }));
   }));
 }
-// janela do pedido: abre ao clicar no pedido nas abas ou em "Ver" no botão Pedidos.
-// Mostra os valores do pedido, os fretes e a taxa para marcar como pagos e cada card
+// janela do grupo: abre ao clicar no grupo nas abas ou em "Ver" no botão Grupos.
+// Mostra os valores do grupo, os fretes e a taxa para marcar como pagos e cada card
 // com as mesmas ações da aba em que ele está (pagar, chegou, editar, excluir).
 export function openGroupDetail(g, fromList) {
   showGroupDetail(g, fromList);
@@ -98,7 +98,7 @@ function openGroupForm(g, fromList) {
   $("gDelete").hidden = !g;
   $("gDelConfirm").hidden = true;
   $("gListView").hidden = true; $("gDetailView").hidden = true; $("gForm").hidden = false; $("gBack").hidden = !fromList;
-  $("gPickWrap").hidden = !!g; // num pedido que já existe, os cards são mexidos na página do pedido
+  $("gPickWrap").hidden = !!g; // num grupo que já existe, os cards são mexidos na página do grupo
   $("gSearch").hidden = buys().length < 8;
   updateGroupKind();
   renderPicker();
@@ -115,12 +115,12 @@ function updateGroupKind() {
 document.querySelectorAll("input[name=gType], input[name=gOrigin]").forEach((r) => r.addEventListener("change", updateGroupKind));
 
 const STAGE_NAME = { pay: "Pagamento", arr: "Chegada", col: "Chegou" };
-// um card fica em um pedido só: no criar/editar pedido, os de outro pedido aparecem bloqueados
+// um card fica em um grupo só: no criar/editar grupo, os de outro grupo aparecem bloqueados
 const otherGroup = (c) => (grp(c) && (!gEditing || c.group_id !== gEditing.id) ? grp(c) : null);
 function renderPicker() {
   const q = $("gSearch").value.trim().toLowerCase();
   const list = buys().filter((c) => !q || c.name.toLowerCase().includes(q))
-    // os do pedido primeiro, depois os sem pedido; os que já estão em outro pedido vão por último
+    // os do grupo primeiro, depois os sem grupo; os que já estão em outro grupo vão por último
     .sort((a, b) => (gMembers.has(b.id) - gMembers.has(a.id)) || (!!otherGroup(a) - !!otherGroup(b)));
   const box = $("gPicker");
   if (!list.length) {
@@ -151,7 +151,7 @@ function updateGroupTotal() {
   const sel = estado.cards.filter((c) => gMembers.has(c.id));
   $("gTotal").textContent = money(sumPrices(sel) + gFees.sum(t, o));
   $("gCount").textContent = sel.length;
-  // cards sem pedido que tinham fretes próprios: avisa e oferece somar nos fretes do pedido
+  // cards sem grupo que tinham fretes próprios: avisa e oferece somar nos fretes do grupo
   const own = sel.filter((c) => !c.group_id && fees(c) > 0);
   const box = $("gOwnFees");
   box.hidden = !own.length;
@@ -186,7 +186,7 @@ $("gForm").addEventListener("submit", async (ev) => {
     } else {
       g = await api("/api/grupos", { method: "POST", body: values }); addGroupLocal(g);
     }
-    const add = estado.cards.filter((c) => gMembers.has(c.id) && !c.group_id); // nunca tira um card de outro pedido
+    const add = estado.cards.filter((c) => gMembers.has(c.id) && !c.group_id); // nunca tira um card de outro grupo
     const rem = estado.cards.filter((c) => c.group_id === g.id && !gMembers.has(c.id));
     if (add.length || rem.length) {
       const ids = estado.cards.filter((c) => (c.group_id === g.id && gMembers.has(c.id)) || add.includes(c)).map((c) => c.id);
@@ -209,7 +209,7 @@ $("gDelete").addEventListener("click", () => {
   const n = members(g).length, f = fees(g);
   $("gDelConfirm").replaceChildren(
     el("span", { text: `Excluir o grupo "${g.name}"? ${n === 1 ? "O card continua cadastrado, só fica sem grupo." : n ? `Os ${n} cards continuam cadastrados, só ficam sem grupo.` : ""}${f > 0 ? ` Os fretes e a taxa do grupo (${money(f)}) deixam de ser somados.` : ""}` }),
-    el("button", { class: "btn-danger", type: "button", style: "background:var(--danger);color:var(--surface)", text: "Sim, excluir grupo", onclick: () => deleteGroup(g) }),
+    el("button", { class: "btn-danger strong", type: "button", text: "Sim, excluir grupo", onclick: () => deleteGroup(g) }),
     el("button", { class: "btn-ghost", type: "button", text: "Cancelar", onclick: () => ($("gDelConfirm").hidden = true) }));
   $("gDelConfirm").hidden = false;
 });
@@ -226,13 +226,13 @@ async function deleteGroup(g) {
 }
 $("openGroups").addEventListener("click", openGroups);
 
-// registrar um card novo direto num pedido (o pedido já vem escolhido)
+// registrar um card novo direto num grupo (o grupo já vem escolhido)
 function openNewBuyIn(g) {
   openNewBuy();
   $("fGroup").value = g.id; estado.groupTouched = true;
   updateKindFields(); formLabels();
 }
-// trazer para o pedido cards que já estão cadastrados e ainda não têm pedido
+// trazer para o grupo cards que já estão cadastrados e ainda não têm grupo
 function showAddExisting(g) {
   estado.gReturnTo = g; estado.gDetailId = null;
   const pick = new Set();

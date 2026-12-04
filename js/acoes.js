@@ -76,7 +76,7 @@ export async function patchMany(list, changes, msg) {
   ids.forEach((id) => busy.delete(id));
   render();
 }
-// fretes e taxa do pedido: marcar como pago vale para todos os cards dele
+// fretes e taxa do grupo: marcar como pago vale para todos os cards dele
 export async function patchGroup(g, changes) {
   const key = "g:" + g.id;
   if (busy.has(key)) return;

@@ -1,8 +1,8 @@
-// Configurações (no Perfil): a conta, sair, baixar os próprios dados numa planilha e excluir a conta.
+// Configurações (no Perfil): a conta, sair, trocar a senha, baixar os próprios dados numa planilha e excluir a conta.
 import { $, toast } from "./base.js";
-import { api } from "./api.js";
+import { api, sb } from "./api.js";
 import { estado } from "./estado.js";
-import { authMsg, logout } from "./login.js";
+import { SENHA_FRACA, authMsg, logout, ptError, senhaForte } from "./login.js";
 import { today } from "./telas.js";
 
 const CONFIRMA = "EXCLUIR";
@@ -14,9 +14,13 @@ function resetDelete() {
   $("stDelBox").hidden = true; $("stDelete").setAttribute("aria-expanded", "false");
   $("stDelIn").value = ""; $("stDelGo").disabled = true;
 }
+function resetPass() {
+  $("stPassForm").hidden = true; $("stPass").setAttribute("aria-expanded", "false");
+  $("stPassForm").reset(); authMsg("", "err", "stPassMsg");
+}
 export function openSettings() {
   $("stEmail").textContent = (estado.user && estado.user.email) || "";
-  resetDelete();
+  resetDelete(); resetPass();
   if (!dlg.open) dlg.showModal();
 }
 const closeSettings = () => { if (!busy && dlg.open) dlg.close(); };
@@ -24,6 +28,39 @@ $("stClose").addEventListener("click", closeSettings);
 dlg.addEventListener("cancel", (e) => { if (busy) e.preventDefault(); });
 dlg.addEventListener("click", (e) => { if (e.target === dlg) closeSettings(); });
 $("stLogout").addEventListener("click", () => { if (dlg.open) dlg.close(); logout(); });
+
+// Trocar senha: confere a senha atual antes (entrando de novo com ela) e só então grava a nova.
+// Assim, quem pegar o aparelho desbloqueado com a conta aberta não troca a senha sem saber a atual.
+$("stPass").addEventListener("click", () => {
+  if (!$("stPassForm").hidden) return resetPass();
+  $("stPassUser").value = (estado.user && estado.user.email) || "";
+  $("stPassForm").hidden = false; $("stPass").setAttribute("aria-expanded", "true");
+  $("stPassOld").focus();
+});
+$("stPassCancel").addEventListener("click", () => { resetPass(); $("stPass").focus(); });
+$("stPassForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (busy) return;
+  const atual = $("stPassOld").value, nova = $("stPassNew").value, email = estado.user && estado.user.email;
+  if (!senhaForte(nova)) { authMsg(SENHA_FRACA, "err", "stPassMsg"); return $("stPassNew").focus(); }
+  if (nova === atual) { authMsg("A nova senha precisa ser diferente da atual.", "err", "stPassMsg"); return $("stPassNew").focus(); }
+  if (!email || !navigator.onLine) return authMsg("Sem conexão agora. Tente de novo quando a internet voltar.", "err", "stPassMsg");
+  const btn = $("stPassGo");
+  busy = true; btn.disabled = true; btn.textContent = "Salvando…"; authMsg("", "err", "stPassMsg");
+  try {
+    const conferida = await sb.auth.signInWithPassword({ email, password: atual });
+    if (conferida.error) {
+      if (conferida.error.message === "Invalid login credentials") { authMsg("A senha atual não confere.", "err", "stPassMsg"); $("stPassOld").focus(); return; }
+      throw conferida.error;
+    }
+    const { error } = await sb.auth.updateUser({ password: nova });
+    if (error) throw error;
+    resetPass();
+    toast("Senha trocada.");
+  } catch (err) {
+    authMsg(ptError(err), "err", "stPassMsg");
+  } finally { busy = false; btn.disabled = false; btn.textContent = "Salvar nova senha"; }
+});
 
 $("stExport").addEventListener("click", async () => {
   if (busy) return;

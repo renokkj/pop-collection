@@ -28,10 +28,10 @@ export const taxLabel = (t) => (isCeg(t) ? "Taxa de importação · sua parte" :
 export const isBuy = (c) => (c.kind || "compra") === "compra";
 export const buys = () => estado.cards.filter(isBuy);
 
-// ---------- pedidos ----------
-// Num card com pedido valem só o preço e o "preço pago" do card. Os fretes e a taxa ficam no
-// pedido e contam uma vez só. Os fretes próprios do card ficam guardados e voltam a contar se
-// ele sair do pedido.
+// ---------- grupos ----------
+// Num card com grupo valem só o preço e o "preço pago" do card. Os fretes e a taxa ficam no
+// grupo e contam uma vez só. Os fretes próprios do card ficam guardados e voltam a contar se
+// ele sair do grupo.
 export const grp = (c) => (c.group_id && estado.groupsById.get(c.group_id)) || null;
 export const members = (g) => estado.cards.filter((c) => c.group_id === g.id);
 export function setGroups(list) {
@@ -40,7 +40,7 @@ export function setGroups(list) {
 }
 export const addGroupLocal = (g) => setGroups([g, ...estado.groups.filter((x) => x.id !== g.id)]);
 
-// fretes e taxa de um card sem pedido ou de um pedido, cada um com o seu "pago"
+// fretes e taxa de um card sem grupo ou de um grupo, cada um com o seu "pago"
 export function feeParts(src) {
   const p = [];
   if (hasToGom(src.purchase_type, src.origin)) p.push({ key: "shipping_to_gom", paid: "paid_shipping_to_gom", label: "Frete até a GOM", check: "Frete até a GOM pago" });
@@ -54,7 +54,7 @@ export const fees = (src) => sumParts(src, feeParts(src));
 export const feesDue = (src) => dueParts(src, feeParts(src));
 export const feesPaid = (src) => feeParts(src).every((x) => src[x.paid]);
 
-// partes que o card paga sozinho: o preço e, se não tiver pedido, os próprios fretes e taxa
+// partes que o card paga sozinho: o preço e, se não tiver grupo, os próprios fretes e taxa
 export function parts(c) {
   const p = [{ key: "price", paid: "paid_price", label: "Preço", check: "Preço pago" }];
   if (!grp(c)) p.push(...feeParts(c));
@@ -74,7 +74,7 @@ export function sums() {
   const list = buys();
   const byStage = { pay: [], arr: [], col: [] };
   list.forEach((c) => byStage[stage(c)].push(c));
-  // fretes e taxas de pedido entram uma vez só
+  // fretes e taxas de grupo entram uma vez só
   const live = list.reduce((s, c) => s + total(c), 0) + estado.groups.reduce((s, g) => s + fees(g), 0);
   const all = cents(live + estado.archived.total);
   const dueSum = cents(list.reduce((s, c) => s + due(c), 0) + estado.groups.reduce((s, g) => s + feesDue(g), 0));
