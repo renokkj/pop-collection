@@ -1,4 +1,4 @@
-// Navegação entre as seções, menu lateral e a tela de Início.
+// Navegação entre as seções, barra de seções e a tela de Início.
 import { $, el } from "./base.js";
 import { allPaid, cents, due, feeParts, feesDue, feesPaid, groupDue, groupTotal, grp, kindLabel, members, money, parts, stage, sumPrices, total } from "./contas.js";
 import { SECS, estado } from "./estado.js";
@@ -225,7 +225,7 @@ export function renderNav(sm) {
   $("secPerfil").hidden = estado.sec !== "perfil";
   $("secBusca").hidden = estado.sec !== "busca";
   $("secVisita").hidden = estado.sec !== "visita";
-  $("searchTop").toggleAttribute("aria-current", estado.sec === "busca");
+  if (estado.sec === "busca") $("searchTop").setAttribute("aria-current", "page"); else $("searchTop").removeAttribute("aria-current");
   renderMe();
   const pend = sm.byStage.pay.length + sm.byStage.arr.length;
   $("nPend").hidden = !pend;

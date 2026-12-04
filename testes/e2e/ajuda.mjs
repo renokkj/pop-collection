@@ -60,11 +60,11 @@ export async function irPara(page, secao) {
   await page.evaluate((s) => { location.hash = s; }, secao);
 }
 
-/** Abre o "+ Novo" (barra lateral no computador, botão redondo no celular) e escolhe uma opção. */
+/** Abre o "+ Novo" (barra do topo no computador, botão redondo no celular) e escolhe uma opção. */
 export async function novo(page, opcao) {
-  const lateral = page.locator("#sideAdd");
-  if (await lateral.isVisible()) {
-    await lateral.click();
+  const noTopo = page.locator("#sideAdd");
+  if (await noTopo.isVisible()) {
+    await noTopo.click();
     return page.locator(`#sideMenu [data-add=${opcao}]`).click();
   }
   // no celular, dentro de Compras, Binder ou Wishlist o botão já abre o cadastro daquela seção

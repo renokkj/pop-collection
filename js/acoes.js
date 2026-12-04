@@ -27,7 +27,7 @@ $("fabMain").addEventListener("click", () => {
   setFab(true);
 });
 document.querySelectorAll("[data-add]").forEach((b) => b.addEventListener("click", () => addAction(b.dataset.add)));
-// computador: o "+ Novo" da barra lateral abre as mesmas opções
+// computador: o "+ Novo" da barra do topo abre as mesmas opções
 function setSideMenu(open) { $("sideMenu").hidden = !open; $("sideAdd").setAttribute("aria-expanded", String(open)); }
 $("sideAdd").addEventListener("click", () => setSideMenu($("sideMenu").hidden));
 document.addEventListener("click", (e) => { if (!$("sideMenu").hidden && !e.target.closest(".side-new")) setSideMenu(false); });
