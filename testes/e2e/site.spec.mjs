@@ -93,6 +93,8 @@ test("selecionar cards no Binder, mover para uma pasta nova e excluir", async ({
     await novo(page, "binder");
     const form = page.locator("#binderDialog");
     const card = form.locator("#bdEntries .entry");
+    await card.locator("input[type=file]").setInputFiles(FOTO); // no Binder a foto é obrigatória
+    await expect(card.locator(".drop img")).toBeVisible();
     await card.getByLabel("Nome do photocard").fill(nome);
     await card.getByLabel("Grupo de K-pop").fill("aespa");
     await form.getByRole("button", { name: "Adicionar ao Binder" }).click();
