@@ -75,6 +75,19 @@ public class CardController {
         service.apagar(UsuarioLogado.de(jwt), id);
     }
 
+    @PostMapping("/apagar")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Apaga vários cards de uma vez", description = "Corpo: {\"ids\": [...]}, de 1 a "
+            + CardService.MAXIMO_POR_VEZ + ". Ou apaga todos, ou nenhum (404 se algum não for seu). "
+            + "As fotos que ninguém mais usa saem do Storage.")
+    public void apagarVarios(@AuthenticationPrincipal Jwt jwt, @RequestBody Ids pedido) {
+        service.apagarVarios(UsuarioLogado.de(jwt), pedido.ids());
+    }
+
+    /** Os cards a apagar. */
+    public record Ids(List<UUID> ids) {
+    }
+
     /** Os cards a mudar e os campos que mudam em todos eles. */
     public record AlteracaoEmLote(List<UUID> ids, Map<String, Object> alteracao) {
     }

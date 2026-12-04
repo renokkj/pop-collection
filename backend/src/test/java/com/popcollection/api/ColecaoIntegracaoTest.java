@@ -178,6 +178,27 @@ class ColecaoIntegracaoTest extends BancoDeTeste {
     }
 
     @Test
+    void apagarVariosDeUmaVez() throws Exception {
+        String a = criar(CAIO, "/api/cards", "{\"name\":\"A\",\"kind\":\"binder\"}");
+        String b = criar(CAIO, "/api/cards", "{\"name\":\"B\",\"kind\":\"wishlist\"}");
+        String fica = criar(CAIO, "/api/cards", "{\"name\":\"Fica\",\"kind\":\"binder\"}");
+        String daDuda = criar(DUDA, "/api/cards", "{\"name\":\"D\"}");
+
+        // um id de outra pessoa na lista: nada é apagado
+        mvc.perform(json(post("/api/cards/apagar"), "{\"ids\":[\"%s\",\"%s\"]}".formatted(a, daDuda)).with(como(CAIO)))
+                .andExpect(status().isNotFound());
+        assertThat(conta("select count(*) from cards where id = '%s'".formatted(a))).isEqualTo(1);
+        // lista vazia: recusa
+        mvc.perform(json(post("/api/cards/apagar"), "{\"ids\":[]}").with(como(CAIO)))
+                .andExpect(status().isBadRequest());
+
+        mvc.perform(json(post("/api/cards/apagar"), "{\"ids\":[\"%s\",\"%s\"]}".formatted(a, b)).with(como(CAIO)))
+                .andExpect(status().isNoContent());
+        assertThat(conta("select count(*) from cards where id in ('%s', '%s')".formatted(a, b))).isZero();
+        assertThat(conta("select count(*) from cards where id in ('%s', '%s')".formatted(fica, daDuda))).isEqualTo(2);
+    }
+
+    @Test
     void grupoDefineOsCardsEApagarSoTiraOsCardsDoGrupo() throws Exception {
         String grupo = criar(CAIO, "/api/grupos", "{\"name\":\"CEG\",\"purchase_type\":\"ceg\",\"origin\":\"internacional\"}");
         String a = criar(CAIO, "/api/cards", "{\"name\":\"A\"}");

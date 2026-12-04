@@ -30,6 +30,7 @@ let bScope = "binder";
 let bFolder = "all"; // "all", "none" ou o id da pasta aberta
 const bFilt = { q: "", artist: "" };
 let selecting = false;
+let selDelConfirm = false; // a confirmação do "Excluir" da seleção está aberta
 let todosEmGrade = false; // Wishlist em "Todos": fileiras por pasta, ou a grade toda depois de "Ver todos"
 const selected = new Set();
 
@@ -397,7 +398,7 @@ const coverOf = (f, list) => {
 };
 [["bName", "q"]].forEach(([id, k]) => $(id).addEventListener("input", () => { bFilt[k] = $(id).value.trim().toLowerCase(); render(); }));
 $("bArtist").addEventListener("change", () => { bFilt.artist = $("bArtist").value; render(); });
-$("bSelect").addEventListener("click", () => { selecting = !selecting; selected.clear(); render(); });
+$("bSelect").addEventListener("click", () => { selecting = !selecting; selected.clear(); selDelConfirm = false; render(); });
 
 const FILEIRA_MAX = 20;
 function fileira(nome, cards, verTodos) {
@@ -419,7 +420,7 @@ export function renderBinder() {
   // trocar entre Binder e Wishlist guarda a pasta aberta de cada um e zera busca e seleção
   if (scope !== bScope) {
     bFolderBy[bScope] = bFolder; bFolder = bFolderBy[scope]; bScope = scope;
-    selecting = false; todosEmGrade = false; selected.clear(); bFilt.q = ""; bFilt.artist = ""; $("bName").value = ""; $("bArtist").value = "";
+    selecting = false; todosEmGrade = false; selected.clear(); selDelConfirm = false; bFilt.q = ""; bFilt.artist = ""; $("bName").value = ""; $("bArtist").value = "";
   }
   $("hBinder").textContent = NAME;
   $("bAdd").textContent = wish ? "+ Adicionar à Wishlist" : "+ Adicionar ao Binder";
@@ -509,20 +510,67 @@ export function renderBinder() {
         to.value = "";
         openFolder(null, scope, async (nova) => {
           await moveCards(sel, nova.id, `${plural(sel.length, "card movido", "cards movidos")} para ${nova.name}.`);
-          selecting = false; selected.clear();
+          selecting = false; selected.clear(); selDelConfirm = false;
         });
         return;
       }
       const f = folderById(id);
       await moveCards(sel, f ? f.id : null, `${plural(sel.length, "card movido", "cards movidos")} ${f ? "para " + f.name : "para Sem pasta"}.`);
-      selecting = false; selected.clear(); render();
+      selecting = false; selected.clear(); selDelConfirm = false; render();
     });
     const art = el("input", { type: "text", list: "artistList", placeholder: "Grupo de K-pop", maxlength: "60", "aria-label": "Grupo de K-pop para os selecionados" });
+    if (!sel.length) selDelConfirm = false;
+    if (selDelConfirm) {
+      // confirmação do "Excluir": diz quantos saem e o que acontece com os que vieram de compra
+      const compras = sel.filter(isBuy), outros = sel.length - compras.length;
+      const partes = [];
+      if (outros) partes.push(`${plural(outros, "card vai ser apagado", "cards vão ser apagados")}, com ${outros === 1 ? "a foto" : "as fotos"}.`);
+      if (compras.length) partes.push(`${plural(compras.length, "card veio", "cards vieram")} de compra: ${compras.length === 1 ? "sai" : "saem"} só do Binder, e ${compras.length === 1 ? "a compra continua" : "as compras continuam"} em Compras › Concluídas.`);
+      bar.replaceChildren(el("div", { class: "confirm selbar-del", role: "alert" },
+        el("span", { text: `Excluir ${plural(sel.length, "card selecionado", "cards selecionados")}? ${partes.join(" ")}${outros ? " Isso não tem volta." : ""}` }),
+        el("button", { class: "btn-danger strong", type: "button", id: "bSelDelGo", text: outros ? "Sim, excluir" : "Sim, tirar do Binder", onclick: () => excluirSelecionados(sel) }),
+        el("button", { class: "btn-ghost", type: "button", text: "Cancelar", onclick: () => { selDelConfirm = false; render(); } })));
+      return;
+    }
     bar.replaceChildren(
       el("span", { class: "selbar-n", text: plural(sel.length, "selecionado", "selecionados") }),
       to,
       el("div", { class: "selbar-art" }, art, el("button", { class: "btn-ghost btn-sm", type: "button", text: "Definir grupo", disabled: sel.length ? null : "",
-        onclick: async () => { const a = artistName(art.value); if (!a) return art.focus(); await patchMany(sel, { artist: a }, `Grupo ${a} definido em ${plural(sel.length, "card", "cards")}.`); selecting = false; selected.clear(); bFilt.artist = ""; render(); } })),
-      el("button", { class: "icon-btn", type: "button", text: "Cancelar", onclick: () => { selecting = false; selected.clear(); render(); } }));
+        onclick: async () => { const a = artistName(art.value); if (!a) return art.focus(); await patchMany(sel, { artist: a }, `Grupo ${a} definido em ${plural(sel.length, "card", "cards")}.`); selecting = false; selected.clear(); selDelConfirm = false; bFilt.artist = ""; render(); } })),
+      el("button", { class: "btn-danger btn-sm", type: "button", id: "bSelDel", text: "Excluir", disabled: sel.length ? null : "", onclick: () => { selDelConfirm = true; render(); } }),
+      el("button", { class: "icon-btn", type: "button", text: "Cancelar", onclick: () => { selecting = false; selected.clear(); selDelConfirm = false; render(); } }));
   }
+}
+
+// "Excluir" da seleção: apaga os cards do Binder e da Wishlist de uma vez (de 100 em 100, o máximo da API)
+// e tira do Binder os que vieram de compra, sem apagar a compra (o mesmo que "Tirar só do Binder").
+let excluindo = false;
+async function excluirSelecionados(sel) {
+  if (excluindo) return;
+  excluindo = true;
+  const btn = $("bSelDelGo"); if (btn) { btn.disabled = true; btn.textContent = "Excluindo…"; }
+  const compras = sel.filter(isBuy), apagar = sel.filter((c) => !isBuy(c));
+  let apagados = 0;
+  try {
+    for (let i = 0; i < apagar.length; i += 100) {
+      const lote = apagar.slice(i, i + 100);
+      await api("/api/cards/apagar", { method: "POST", body: { ids: lote.map((c) => c.id) } });
+      const ids = new Set(lote.map((c) => c.id));
+      estado.cards = estado.cards.filter((c) => !ids.has(c.id));
+      apagados += lote.length;
+    }
+  } catch (err) {
+    excluindo = false;
+    toast(apagados ? `${plural(apagados, "card apagado", "cards apagados")}, mas o resto não deu. Tente de novo.` : "Não foi possível excluir. Tente de novo.");
+    selDelConfirm = false; selected.clear(); render();
+    return;
+  }
+  if (compras.length) await patchMany(compras, { in_binder: false });
+  excluindo = false;
+  selecting = false; selected.clear(); selDelConfirm = false;
+  const partes = [];
+  if (apagados) partes.push(plural(apagados, "card apagado", "cards apagados"));
+  if (compras.length) partes.push(`${plural(compras.length, "compra tirada", "compras tiradas")} do Binder`);
+  toast(partes.join(" e ") + ".");
+  render();
 }

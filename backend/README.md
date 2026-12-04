@@ -101,7 +101,7 @@ src/main/java/com/popcollection/api/
 ├── common/    erros, páginas, leitura e validação dos campos enviados
 ├── auth/      regras do token do Supabase, usuário logado, exclusão da conta e login pelo @username no Auth
 ├── entrada/   /api/publico/entrar (login pelo @username, sem login) e /api/publico/usuario-disponivel (cadastro)
-├── card/      /api/cards: cadastrar (um ou vários), editar, editar em lote, apagar
+├── card/      /api/cards: cadastrar (um ou vários), editar, editar em lote, apagar (um ou vários)
 ├── group/     /api/grupos: grupos de compra e quais cards estão em cada um
 ├── folder/    /api/pastas: pastas do Binder e da Wishlist
 ├── colecao/   GET /api/colecao: tudo o que o site precisa para abrir

@@ -87,6 +87,49 @@ test("criar uma pasta no Binder e guardar um card com foto", async ({ page }) =>
   await expect(page.locator("#bGrid").getByRole("button", { name: "Giselle · Drama" })).toBeVisible();
 });
 
+test("selecionar cards no Binder, mover para uma pasta nova e excluir", async ({ page }) => {
+  const conta = await entrarComContaNova(page, "Mina");
+  for (const nome of ["Karina · Drama", "Winter · Drama"]) {
+    await novo(page, "binder");
+    const form = page.locator("#binderDialog");
+    const card = form.locator("#bdEntries .entry");
+    await card.getByLabel("Nome do photocard").fill(nome);
+    await card.getByLabel("Grupo de K-pop").fill("aespa");
+    await form.getByRole("button", { name: "Adicionar ao Binder" }).click();
+    await expect(form).toBeHidden();
+  }
+  const id = sql(`select id from auth.users where email = '${conta.email}'`);
+  await irPara(page, "binder");
+  const grade = page.locator("#bGrid"), barra = page.locator("#bSelBar");
+  const selecionarOsDois = async () => {
+    await page.locator("#bSelect").click();
+    await grade.getByRole("button", { name: "Karina · Drama" }).click();
+    await grade.getByRole("button", { name: "Winter · Drama" }).click();
+    await expect(barra).toContainText("2 selecionados");
+  };
+
+  // "+ Nova pasta" abre a janela de pasta do site, e os cards selecionados vão para ela
+  await selecionarOsDois();
+  await barra.getByLabel("Mover para a pasta").selectOption("new");
+  await page.locator("#fdName").fill("Drama");
+  await page.getByRole("button", { name: "Criar pasta" }).click();
+  await expect(page.locator("#toast")).toHaveText("2 cards movidos para Drama.");
+  await expect(barra).toBeHidden();
+  expect(sql(`select count(*) from public.cards c join public.folders f on f.id = c.folder_id where c.user_id = '${id}' and f.name = 'Drama'`)).toBe("2");
+
+  // "Excluir" pede confirmação, e só então apaga os dois de uma vez
+  await selecionarOsDois();
+  await barra.getByRole("button", { name: "Excluir" }).click();
+  await expect(barra).toContainText("Excluir 2 cards selecionados?");
+  await barra.getByRole("button", { name: "Cancelar" }).click();
+  expect(sql(`select count(*) from public.cards where user_id = '${id}'`)).toBe("2");
+  await barra.getByRole("button", { name: "Excluir" }).click();
+  await barra.getByRole("button", { name: "Sim, excluir" }).click();
+  await expect(page.locator("#toast")).toHaveText("2 cards apagados.");
+  await expect(grade.getByRole("button", { name: "Karina · Drama" })).toHaveCount(0);
+  expect(sql(`select count(*) from public.cards where user_id = '${id}'`)).toBe("0");
+});
+
 test("seguir outra colecionadora e ela receber o aviso", async ({ page, browser }) => {
   // a Jiwoo usa outro navegador
   const ctx = await browser.newContext({ locale: "pt-BR" });

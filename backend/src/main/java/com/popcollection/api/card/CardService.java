@@ -108,6 +108,22 @@ public class CardService {
         soltarSeTrocou(u, c.getImagePath(), null);
     }
 
+    /** Apaga vários cards de uma vez (o "Excluir" da seleção do Binder e da Wishlist): ou apaga todos, ou nenhum. */
+    @Transactional
+    public void apagarVarios(UsuarioLogado u, List<UUID> ids) {
+        List<Card> lista = meus(u.id(), ids);
+        Set<String> soltas = new LinkedHashSet<>();
+        for (Card c : lista) {
+            if (c.getImagePath() != null) {
+                soltas.add(c.getImagePath());
+            }
+        }
+        cards.deleteAll(lista);
+        if (!soltas.isEmpty()) {
+            eventos.publishEvent(new FotosSoltas(u.id(), soltas));
+        }
+    }
+
     /** A foto antiga saiu do card: depois de salvar, a API apaga do Storage se ninguém mais usa. */
     private void soltarSeTrocou(UsuarioLogado u, String antes, String depois) {
         if (antes != null && !antes.equals(depois)) {

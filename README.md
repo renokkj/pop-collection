@@ -37,7 +37,9 @@ Controle as compras, os pagamentos e a chegada dos seus photocards, monte o Bind
 - **Visual novo:** escuro, em roxo e com estrelas. Estilo plano e de alto contraste, com títulos grandes em Inter Tight, cards com contorno fino e botões em pílula. No computador, o menu virou uma barra no topo.
 - **Logo e ícone novos:** os dois photocards inclinados, agora em roxo e lilás com uma estrela.
 - **Entrar com e-mail ou @usuário,** e o @usuário já é escolhido no cadastro, com aviso na hora se ele está livre.
-- **Seus dados:** baixe tudo numa planilha ou exclua a conta, em Configurações.
+- **Seus dados:** baixe tudo numa planilha, troque a senha ou exclua a conta, em Configurações.
+- **Excluir vários de uma vez:** em Selecionar, no Binder e na Wishlist, com uma confirmação que diz quantos cards saem.
+- **Reenviar o e-mail de confirmação** direto da tela de entrar.
 - **Sem internet:** o app abre com a última cópia da sua coleção.
 - **Mais segurança:** limite de chamadas na API, Content-Security-Policy, senhas mais fortes, CodeQL e Dependabot.
 
@@ -66,11 +68,11 @@ O app tem cinco seções: **Início**, **Compras**, **Binder**, **Wishlist** e *
 - **Pastas** com nome e capa. Excluir uma pasta não apaga os cards.
 - **Detalhes ao tocar na foto:** uma compra mostra vendedor, valores, pagamento e chegada; um card do Binder mostra grupo e data. Dá para mover de pasta, editar e excluir.
 - **Excluir uma compra pelo Binder** pergunta se é para tirar só do Binder (a compra continua em Concluídas) ou excluir o card e a compra.
-- **Selecionar** vários cards para mover de pasta ou definir o grupo de uma vez.
+- **Selecionar** vários cards para mover de pasta (inclusive para uma pasta nova), definir o grupo ou excluir de uma vez. Antes de excluir, o app diz quantos cards saem; os que vieram de compra saem só do Binder, e a compra continua em Concluídas.
 
 ### Wishlist
 
-- **Os cards que você quer ter**, com foto, nome, grupo e pastas próprias.
+- **Os cards que você quer ter**, com foto, nome, grupo e pastas próprias. Também dá para selecionar vários para mover de pasta ou excluir.
 - **Adquiri este photocard:** "Comprei" abre o cadastro de compra já preenchido, e o card entra em Pagamento; "Já está comigo" leva o card direto para o Binder. O card não é duplicado.
 
 ### Início e Financeiro
@@ -91,8 +93,8 @@ O app tem cinco seções: **Início**, **Compras**, **Binder**, **Wishlist** e *
 - **Contas individuais:** seus cards, valores e compras só você edita e vê; os outros veem apenas o que você deixar visível no perfil.
 - **Entrar com e-mail ou @usuário:** no cadastro você já escolhe o @usuário, e o app avisa na hora se ele está livre. A senha precisa de pelo menos 8 caracteres, com letras e números.
 - **Botão + no celular:** em Compras, no Binder e na Wishlist ele abre o cadastro da seção; nas outras telas, mostra as opções. No computador, o mesmo fica no "+ Novo".
-- **Recuperar a senha** pelo link "Esqueci minha senha".
-- **Configurações:** na engrenagem do Perfil, veja o e-mail da conta, saia, baixe todos os seus cards, valores e grupos numa planilha que abre no Excel e no Google Planilhas, ou exclua a conta com tudo o que há nela (é preciso digitar EXCLUIR para confirmar).
+- **Recuperar a senha** pelo link "Esqueci minha senha", e **reenviar o e-mail de confirmação** se o link do cadastro não chegou.
+- **Configurações:** na engrenagem do Perfil, veja o e-mail da conta, saia, troque a senha (o app confere a senha atual antes), baixe todos os seus cards, valores e grupos numa planilha que abre no Excel e no Google Planilhas, ou exclua a conta com tudo o que há nela (é preciso digitar EXCLUIR para confirmar).
 - **Visual escuro em roxo, com estrelas:** plano e de alto contraste, títulos grandes, cards com contorno fino e botões em pílula.
 - **Instalar como app:** no celular ou no computador, adicione o site à tela inicial.
 - **Sem internet:** o app abre com a última cópia da sua coleção e as fotos que você já viu, com um aviso de quando ela é. Registrar e editar voltam quando a conexão voltar. Ao sair da conta, a cópia é apagada do aparelho.

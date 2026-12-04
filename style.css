@@ -469,6 +469,7 @@ input[type=search] { font: inherit; font-size: 0.95rem; color: var(--fg); backgr
 .selbar select { width: auto; flex: 0 1 180px; }
 .selbar-art { display: flex; gap: 6px; flex: 1 1 240px; }
 .selbar-art input { flex: 1; }
+.selbar-del { flex: 1 1 100%; margin: 0; }
 @media (max-width: 899px) { .selbar { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); } }
 
 /* detalhes do photocard */
