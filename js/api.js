@@ -10,6 +10,14 @@ const API = String(cfg.API_URL || "").replace(/\/+$/, "");
 // raw: true devolve o arquivo da resposta (ex.: a planilha CSV) como Blob, em vez de JSON.
 // Blob e não texto: res.text() tiraria a marca BOM do começo, e o Excel abriria os acentos errados.
 const SEM_INTERNET = "Sem internet. Tente de novo quando a conexão voltar.";
+// No plano grátis do Render, a API dorme sem uso e leva de 2 a 3 minutos para acordar. Um agendamento
+// no Supabase a mantém acordada; se mesmo assim ela estiver dormindo, o site espera até 3min20.
+const ESPERA = 200000;
+// Chama a API assim que a página abre (até na tela de entrar), para ela já ir acordando.
+// "no-cors": só importa que o pedido chegue; a resposta não é lida.
+export function acordarApi() {
+  if (API && navigator.onLine) fetch(API + "/actuator/health", { mode: "no-cors", cache: "no-store" }).catch(() => {});
+}
 function semRede() {
   const err = new Error("sem internet");
   err.offline = true; err.problem = { detail: SEM_INTERNET };
@@ -22,7 +30,7 @@ export async function api(path, { method = "GET", body, raw = false } = {}) {
   const token = data.session && data.session.access_token;
   if (!API || !token) throw new Error("sem API");
   const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), 90000); // no plano grátis, a API pode estar "acordando"
+  const timer = setTimeout(() => ctl.abort(), ESPERA);
   try {
     const headers = { Authorization: "Bearer " + token };
     if (body !== undefined) headers["Content-Type"] = "application/json";
@@ -50,7 +58,7 @@ export async function apiPublica(path, { method = "GET", body } = {}) {
   if (!API) throw new Error("sem API");
   if (!navigator.onLine) throw semRede();
   const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), 90000); // a API pode estar "acordando"
+  const timer = setTimeout(() => ctl.abort(), ESPERA);
   try {
     const headers = body !== undefined ? { "Content-Type": "application/json" } : {};
     const res = await fetch(API + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), signal: ctl.signal });

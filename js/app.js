@@ -1,6 +1,6 @@
 // Começo do app, depois que todos os módulos carregaram.
 import { show } from "./base.js";
-import { sb } from "./api.js";
+import { acordarApi, sb } from "./api.js";
 import { enterApp, setMode } from "./login.js";
 import { estado } from "./estado.js";
 import { registrarServiceWorker, ultimaConta } from "./offline.js";
@@ -8,6 +8,7 @@ import { resetForm } from "./cadastro.js";
 import { showDeletedMsg } from "./conta.js";
 import "./visual.js";
 
+acordarApi();
 setMode("login");
 showDeletedMsg();
 resetForm();

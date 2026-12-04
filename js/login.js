@@ -4,7 +4,7 @@ import { photoExp } from "./fotos.js";
 import { setGroups } from "./contas.js";
 import { api, apiPublica, sb } from "./api.js";
 import { estado } from "./estado.js";
-import { loadAll } from "./dados.js";
+import { loadAll, mostrarCopia } from "./dados.js";
 import { closeForm, resetForm } from "./cadastro.js";
 import { closeGroups } from "./grupos.js";
 import { cleanUser, openSetup, userChecker, userProblem } from "./perfil.js";
@@ -154,11 +154,18 @@ sb.auth.onAuthStateChange((event, session) => {
 
 // Antes do app: o perfil, pela API. Sem perfil (404), a pessoa cria o @username primeiro.
 // Se a API não responder, o app abre mesmo assim, com um aviso.
+// Com uma cópia guardada neste aparelho, o app já abre com ela, e a API atualiza por trás.
+// O perfil e a coleção são pedidos ao mesmo tempo (cada ida e volta até a API leva um tempo).
 export async function enterApp() {
   const me = estado.user;
   show("appView");
-  estado.loading = true; render();
-  const slow = setTimeout(() => notice("Acordando o servidor do Pop Collection… pode levar até um minuto."), 5000);
+  const guardada = lerCopia(me.id);
+  const naHora = !!(guardada && guardada.perfil && guardada.col);
+  if (naHora) mostrarCopia(guardada);
+  else { estado.loading = true; render(); }
+  const colecao = api("/api/colecao");
+  colecao.catch(() => {}); // o erro é tratado no loadAll
+  const slow = naHora ? 0 : setTimeout(() => notice("Acordando o servidor do Pop Collection… pode levar até 3 minutos."), 5000);
   let failed = false;
   try { estado.profile = await api("/api/perfil"); }
   catch (err) {
@@ -166,12 +173,14 @@ export async function enterApp() {
     // sem internet: o perfil da última cópia
     const copia = semInternet(err) && lerCopia(me.id);
     if (copia && copia.perfil) { estado.profile = copia.perfil; failed = false; }
+    // a API não respondeu, mas a cópia já está na tela: continua com ela
+    else if (naHora && failed) estado.profile = guardada.perfil;
   }
   finally { clearTimeout(slow); }
   if (estado.user !== me) return;
   if (!estado.profile && !failed) { openSetup(); return; }
   if (estado.profile) { estado.followN = { seguidores: estado.profile.followers, seguindo: estado.profile.following }; loadNotifs(); }
-  await loadAll();
+  await loadAll(colecao);
   if (location.hash.startsWith("#@")) { estado.visit = null; applyHash(); render(); }
   if (failed) notice("Não consegui carregar seu perfil agora. Confira a conexão e recarregue a página.");
 }
