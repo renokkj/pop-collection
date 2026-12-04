@@ -190,15 +190,15 @@ export function profRow(scope, vis, opts) {
   else if (!all.length) body = el("div", { class: "prow-empty" },
     el("span", { text: wish ? "Sua Wishlist está vazia." : "Seu Binder está vazio." }),
     linkBtn(wish ? "Adicionar à Wishlist" : "Adicionar ao Binder", scope));
-  else body = el("div", { class: "prow", role: "list" },
+  else body = el("div", { class: "prow" },
     ...all.slice(0, ROW_MAX).map((c) => {
       const src = c.image_path && estado.photoUrls.get(c.image_path);
-      return el("button", { class: "prow-item", type: "button", role: "listitem", onclick: () => onCard(c) },
+      return el("button", { class: "prow-item", type: "button", onclick: () => onCard(c) },
         el("span", { class: "pc" }, src ? el("img", { src, alt: "", loading: "lazy" }) : el("span", { class: "pc-ph", text: (c.name || "?").charAt(0).toUpperCase() })),
         el("span", { class: "prow-name", text: c.name }),
         el("span", { class: "prow-sub", text: c.artist || " " }));
     }),
-    all.length > ROW_MAX ? el("a", { class: "prow-item prow-more", href, role: "listitem" },
+    all.length > ROW_MAX ? el("a", { class: "prow-item prow-more", href },
       el("span", { class: "pc" }, el("span", { text: "Ver tudo" })), el("span", { class: "prow-name", text: plural(all.length, "card", "cards") })) : null);
   return el("section", { class: "prow-sec", "aria-label": NAME }, head, body);
 }

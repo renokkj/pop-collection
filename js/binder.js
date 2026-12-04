@@ -386,7 +386,7 @@ export function refreshCard() {
 // ---------- tela do Binder ----------
 function folderTile(key, name, count, coverSrc, extra) {
   const on = bFolder === key;
-  return el("button", { class: "folder" + (on ? " on" : ""), type: "button", role: "listitem", "aria-pressed": String(on), onclick: () => { bFolder = key; todosEmGrade = false; selected.clear(); render(); } },
+  return el("button", { class: "folder" + (on ? " on" : ""), type: "button", "aria-pressed": String(on), onclick: () => { bFolder = key; todosEmGrade = false; selected.clear(); render(); } },
     el("span", { class: "folder-cover" + (coverSrc ? "" : " empty") }, coverSrc ? el("img", { src: coverSrc, alt: "", loading: "lazy" }) : null),
     el("span", { class: "folder-name", text: name }),
     el("span", { class: "folder-n", text: plural(count, "card", "cards") }), extra || null);
@@ -407,9 +407,9 @@ function fileira(nome, cards, verTodos) {
     el("div", { class: "wrow-head" },
       el("h2", {}, nome, el("span", { class: "wrow-n", text: plural(cards.length, "card", "cards") })),
       el("button", { class: "linkbtn", type: "button", text: "Ver todos", onclick: verTodos })),
-    el("div", { class: "prow", role: "list" }, ...cards.slice(0, FILEIRA_MAX).map((c) => {
+    el("div", { class: "prow" }, ...cards.slice(0, FILEIRA_MAX).map((c) => {
       const src = c.image_path && estado.photoUrls.get(c.image_path);
-      return el("button", { class: "prow-item", type: "button", role: "listitem", title: c.name, onclick: () => openCard(c) },
+      return el("button", { class: "prow-item", type: "button", title: c.name, onclick: () => openCard(c) },
         el("span", { class: "pc" }, src ? el("img", { src, alt: "", loading: "lazy" }) : el("span", { class: "pc-ph", text: (c.name || "?").charAt(0).toUpperCase() })),
         el("span", { class: "prow-name", text: c.name }),
         el("span", { class: "prow-sub", text: c.artist || " " }));

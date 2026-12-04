@@ -30,13 +30,16 @@ function monthColumns(months) {
   const iMax = vals.indexOf(max), iNow = keys.length - 1;
   const sel = el("p", { class: "cols-sel", "aria-live": "polite" });
   const show = (i) => { sel.textContent = `${MES[Number(keys[i].slice(5, 7)) - 1]} ${keys[i].slice(0, 4)}: ${money(vals[i])}`; };
-  const cols = el("div", { class: "cols", role: "list" }, ...keys.map((k, i) => {
-    const lab = `${MES[Number(k.slice(5, 7)) - 1]} ${k.slice(0, 4)}: ${money(vals[i])}`;
-    return el("button", { class: "col" + (i === iNow ? " now" : ""), type: "button", role: "listitem", title: lab, "aria-label": lab,
+  const cols = el("div", { class: "cols" }, ...keys.map((k, i) => {
+    const mes = MES[Number(k.slice(5, 7)) - 1], ano = k.endsWith("-01") || i === 0 ? " " + k.slice(2, 4) : "";
+    const curto = (i === iMax || i === iNow) && vals[i] > 0 ? moneyShort(vals[i]) : "";
+    const lab = `${mes} ${k.slice(0, 4)}: ${money(vals[i])}`;
+    // o nome da coluna começa pelo que aparece nela (R$ 30, dez 26), como pede a WCAG 2.5.3, e depois vem o valor completo
+    return el("button", { class: "col" + (i === iNow ? " now" : ""), type: "button", title: lab, "aria-label": `${[curto, mes + ano].filter(Boolean).join(" ")} (${lab})`,
       onmouseenter: () => show(i), onfocus: () => show(i), onclick: () => show(i) },
-      el("span", { class: "col-val num", text: (i === iMax || i === iNow) && vals[i] > 0 ? moneyShort(vals[i]) : "" }),
+      el("span", { class: "col-val num", text: curto }), " ", // o espaço não aparece (a coluna é flex), mas separa "R$ 30" de "dez" para leitores de tela
       el("span", { class: "col-bar", style: `height:${vals[i] > 0 ? Math.max(3, (vals[i] / max) * 100).toFixed(1) : 0}%` }),
-      el("span", { class: "col-lab" }, MES[Number(k.slice(5, 7)) - 1], k.endsWith("-01") || i === 0 ? el("small", { class: "col-y", text: " " + k.slice(2, 4) }) : null));
+      el("span", { class: "col-lab" }, mes, ano ? el("small", { class: "col-y", text: ano }) : null));
   }));
   show(iNow);
   return el("div", {}, cols, sel);

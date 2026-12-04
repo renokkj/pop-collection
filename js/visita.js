@@ -99,7 +99,7 @@ export function renderVisit() {
   const firstPic = (l) => { const c = l.find((x) => x.image_path && estado.photoUrls.get(x.image_path)); return c ? estado.photoUrls.get(c.image_path) : null; };
   const tile = (key, name, l, cover) => {
     const on = v.folder === key;
-    return el("button", { class: "folder" + (on ? " on" : ""), type: "button", role: "listitem", "aria-pressed": String(on), onclick: () => { v.folder = key; render(); } },
+    return el("button", { class: "folder" + (on ? " on" : ""), type: "button", "aria-pressed": String(on), onclick: () => { v.folder = key; render(); } },
       el("span", { class: "folder-cover" + (cover ? "" : " empty") }, cover ? el("img", { src: cover, alt: "", loading: "lazy" }) : null),
       el("span", { class: "folder-name", text: name }), el("span", { class: "folder-n", text: plural(l.length, "card", "cards") }));
   };

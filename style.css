@@ -65,6 +65,8 @@ h2 { margin: 0; font-weight: 800; font-size: 1.15rem; letter-spacing: -0.03em; }
 h3 { letter-spacing: -0.01em; }
 .num { font-family: var(--f-num); font-variant-numeric: tabular-nums; font-weight: 600; letter-spacing: -0.02em; }
 .muted { color: var(--muted); }
+/* texto só para leitores de tela */
+.so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* campos em pílula, só com o contorno */
 input[type=text], input[type=number], input[type=date], input[type=search], input[type=email], input[type=password], select, textarea {
@@ -799,8 +801,8 @@ fieldset.gfees .fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   mask: linear-gradient(#000 0 0) top / 100% calc(100% - 38px) no-repeat, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 40' preserveAspectRatio='none'%3E%3Cpath d='M0 0H400V12C385 12 380 34 360 34S338 8 312 8 282 38 252 38 226 6 196 6 168 26 146 26 124 4 98 4 70 32 44 32 14 12 0 12Z'/%3E%3C/svg%3E") bottom / 100% 39px no-repeat; }
 .prof > .avatar { grid-area: av; margin: 0; border: 3px solid #fff; box-shadow: none; position: relative; }
 .prof h1 { grid-area: name; align-self: end; color: #fff; font-weight: 800; letter-spacing: -0.05em; font-size: clamp(2.6rem, 6vw, 4.4rem); line-height: .9; overflow-wrap: anywhere; }
-.prof-user { grid-area: user; align-self: end; padding-bottom: .35em; color: rgba(255, 255, 255, .86); font-size: 1.05rem; font-weight: 500; }
-.prof-stats { grid-area: stats; display: flex; align-items: baseline; gap: 14px; margin: 0; font-size: 1.08rem; color: rgba(255, 255, 255, .86); }
+.prof-user { grid-area: user; align-self: end; padding-bottom: .35em; color: #fff; font-size: 1.05rem; font-weight: 500; }
+.prof-stats { grid-area: stats; display: flex; align-items: baseline; gap: 14px; margin: 0; font-size: 1.08rem; color: #fff; }
 .prof-stats b, .prof-stats .num { color: #fff; }
 .prof-stats b { font-weight: 600; }
 .prof .chips { grid-area: chips; justify-content: flex-start; margin: 0; }
@@ -814,7 +816,7 @@ fieldset.gfees .fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .prof .pill, .prof .btn-primary { background: var(--ink); color: #fff; border-color: var(--ink); }
 .prof .pill.pill-ghost { background: transparent; color: #fff; border-color: rgba(255, 255, 255, .7); }
 /* seguidores e seguindo */
-.pstat { background: none; border: none; padding: 2px 4px; color: rgba(255, 255, 255, .86); font: inherit; font-size: 1.08rem; border-radius: 6px; cursor: pointer; }
+.pstat { background: none; border: none; padding: 2px 4px; color: #fff; font: inherit; font-size: 1.08rem; border-radius: 6px; cursor: pointer; }
 .pstat:hover b { color: var(--accent); }
 /* fileiras do Binder e da Wishlist */
 .prows { display: flex; flex-direction: column; gap: 26px; }

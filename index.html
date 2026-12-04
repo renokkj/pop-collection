@@ -26,13 +26,13 @@
 <meta name="apple-mobile-web-app-title" content="Pop Collection">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800;900&display=swap">
-<link rel="stylesheet" href="style.css?v=40">
+<link rel="stylesheet" href="style.css?v=41">
 <style>html,body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
 </head>
 <body>
 
 <!-- Tela de login / cadastro -->
-<section class="wrap" id="authView" hidden>
+<main class="wrap" id="authView" hidden>
   <div class="auth auth-login">
     <img class="auth-logo" src="icons/logo.svg" alt="" width="56" height="56">
     <div>
@@ -62,10 +62,10 @@
       <button class="linkbtn" type="button" id="aForgot">Esqueci minha senha</button>
     </form>
   </div>
-</section>
+</main>
 
 <!-- Tela de nova senha (link do e-mail de recuperação) -->
-<section class="wrap" id="resetView" hidden>
+<main class="wrap" id="resetView" hidden>
   <div class="auth">
     <h1>Nova senha</h1>
     <form id="resetForm" method="post" action="./">
@@ -77,10 +77,10 @@
       <button class="btn-primary" type="submit">Salvar nova senha</button>
     </form>
   </div>
-</section>
+</main>
 
 <!-- Primeira vez: criar o perfil (@username e nome) -->
-<section class="wrap" id="profileSetupView" hidden>
+<main class="wrap" id="profileSetupView" hidden>
   <div class="auth">
     <div class="cards-deco" aria-hidden="true"><span></span><span></span><span></span></div>
     <div>
@@ -113,7 +113,7 @@
       <button class="linkbtn" type="button" id="psLogout">Sair da conta</button>
     </form>
   </div>
-</section>
+</main>
 
 <!-- App -->
 <div class="app" id="appView" hidden>
@@ -154,7 +154,8 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>
       <input type="search" id="navQuery" placeholder="Colecionadores" aria-label="Buscar colecionadores por @username ou nome" autocomplete="off" autocapitalize="none" spellcheck="false">
     </label>
-    <a class="side-me" href="#perfil" id="meSide" aria-label="Meu perfil">
+    <a class="side-me" href="#perfil" id="meSide">
+      <span class="so-leitor">Meu perfil:</span>
       <span class="avatar sm" id="meSideAv"></span>
       <span class="side-me-txt"><b id="meSideName"></b><span id="meSideUser"></span></span>
     </a>
@@ -217,7 +218,7 @@
           <button class="btn-primary btn-add" type="button" id="bAdd" aria-haspopup="dialog">+ Adicionar ao Binder</button>
         </div>
       </div>
-      <div class="folders" id="bFolders" role="list" aria-label="Pastas"></div>
+      <div class="folders" id="bFolders" role="group" aria-label="Pastas"></div>
       <div class="folder-head" id="bFolderHead" hidden></div>
       <div class="filters" id="bFilters">
         <input type="search" id="bName" placeholder="Buscar pelo nome" aria-label="Buscar no Binder pelo nome">
@@ -251,7 +252,7 @@
       <div class="prows" id="vRows"></div>
       <div class="vscope" id="vScopeView" hidden>
         <div class="vscope-head" id="vScopeHead"></div>
-        <div class="folders" id="vFolders" role="list" aria-label="Pastas"></div>
+        <div class="folders" id="vFolders" role="group" aria-label="Pastas"></div>
         <div class="pgrid" id="vGrid"></div>
       </div>
     </section>
@@ -600,29 +601,29 @@
   </dialog>
 </div>
 
-<div class="wrap" id="setupView" hidden>
+<main class="wrap" id="setupView" hidden>
   <div class="auth">
     <h1>Falta configurar</h1>
     <p>Preencha o arquivo <b>config.js</b> com a URL e a chave anon do seu projeto Supabase (em Project Settings → API).</p>
   </div>
-</div>
+</main>
 
 <!-- Aberto dentro de um iframe em outro site: o app não carrega (evita o golpe do "clique escondido") -->
-<div class="wrap" id="frameView" hidden>
+<main class="wrap" id="frameView" hidden>
   <div class="auth">
     <h1>Abra o Pop Collection direto</h1>
     <p>Por segurança, o Pop Collection só funciona na própria página.</p>
     <a class="btn-primary" id="frameLink" href="https://renokkj.github.io/pop-collection/" target="_top" rel="noopener">Abrir o Pop Collection</a>
   </div>
-</div>
+</main>
 
 <footer class="credit">renokkj's project</footer>
 
-<div class="toast" id="toast" hidden></div>
+<div class="toast" id="toast" role="status" hidden></div>
 
 <!-- integrity: o navegador só roda o arquivo se ele for exatamente este (protege se o CDN for adulterado) -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
 <script src="config.js?v=27"></script>
-<script type="module" src="js/main.js?v=46"></script>
+<script type="module" src="js/main.js?v=47"></script>
 </body>
 </html>

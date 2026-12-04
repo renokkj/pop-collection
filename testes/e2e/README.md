@@ -10,6 +10,7 @@ Testes com [Playwright](https://playwright.dev) dos fluxos principais, no comput
 - sem internet: abrir com a última cópia e as fotos, não deixar gravar e apagar a cópia ao sair;
 - criar conta já com o @usuário e entrar pelo usuário (senha errada e usuário que não existe dão a mesma mensagem);
 - pesquisa com mais de 20 pessoas (botão "Ver mais") e perfil com mais de 120 cards, que chegam em partes.
+- acessibilidade com o [axe](https://github.com/dequelabs/axe-core-npm/tree/develop/packages/playwright) (regras WCAG 2.2 A e AA) nas telas principais e nas janelas: entrar, criar conta, criar perfil, Início, Compras (as três etapas), Grupos, Binder, detalhes do card, Wishlist, Financeiro, Colecionadores, Perfil, perfil de outra pessoa, Registrar compra, Adicionar ao Binder, Editar perfil, Configurações e Avisos ([`acessibilidade.spec.mjs`](acessibilidade.spec.mjs)). Se o axe achar algum problema, o teste falha e mostra a regra e os elementos.
 
 Qualquer erro de JavaScript ou bloqueio da Content-Security-Policy do `index.html` faz o teste falhar. O servidor dos testes troca, só na CSP, os endereços da API e do Supabase pelos locais.
 
