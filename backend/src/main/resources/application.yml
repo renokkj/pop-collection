@@ -12,7 +12,11 @@ spring:
     password: ${DB_PASSWORD}
     hikari:
       maximum-pool-size: 3
-      minimum-idle: 0
+      # 1 conexão fica sempre aberta: o banco fica em São Paulo e a API na Virginia, e abrir uma conexão
+      # nova (rede + TLS + senha) custa várias idas e voltas. keepalive-time confere essa conexão a cada
+      # 4 minutos, para o pooler do Supabase não derrubá-la por falta de uso.
+      minimum-idle: 1
+      keepalive-time: 240000
   jpa:
     open-in-view: false
     hibernate:
