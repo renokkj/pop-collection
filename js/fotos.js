@@ -39,6 +39,8 @@ setInterval(renewPhotos, 5 * 60 * 1000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) renewPhotos(); });
 export async function uploadPhoto(tipo, blob) {
   const r = await api("/api/fotos/envio", { method: "POST", body: { tipo } });
+  // na demonstração a foto não sai do aparelho: aparece pela prévia local
+  if (estado.demo) { estado.photoUrls.set(r.path, URL.createObjectURL(blob)); return r.path; }
   const { error } = await sb.storage.from(BUCKET).uploadToSignedUrl(r.path, r.token, blob, { contentType: "image/jpeg" });
   if (error) throw error;
   return r.path;

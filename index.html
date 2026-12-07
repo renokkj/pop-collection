@@ -26,7 +26,7 @@
 <meta name="apple-mobile-web-app-title" content="Pop Collection">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800;900&display=swap">
-<link rel="stylesheet" href="style.css?v=42">
+<link rel="stylesheet" href="style.css?v=43">
 <style>html,body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
 </head>
 <body>
@@ -61,6 +61,10 @@
       <button class="btn-primary" type="submit" id="aSubmit">Entrar</button>
       <button class="linkbtn" type="button" id="aForgot">Esqueci minha senha</button>
     </form>
+    <div class="demo-in">
+      <p>Quer só conhecer? Veja o app com uma coleção de exemplo, sem criar conta.</p>
+      <button class="btn-ghost" type="button" id="aDemo">Ver demonstração</button>
+    </div>
   </div>
 </main>
 
@@ -189,6 +193,11 @@
       </div>
     </header>
 
+    <!-- modo demonstração: uma coleção de exemplo, que só existe nesta aba -->
+    <div class="notice soft demo-bar" id="demoBar" role="status" hidden>
+      <span><b>Modo demonstração.</b> É uma coleção de exemplo: mexa à vontade, nada é salvo e recarregar volta tudo ao começo.</span>
+      <button class="btn-ghost btn-sm" type="button" id="demoOut">Sair da demonstração</button>
+    </div>
     <div id="notice" class="notice" hidden></div>
 
     <!-- Início -->
@@ -465,7 +474,7 @@
           <p class="hint">Só você vê o seu e-mail.</p>
           <div class="set-btns"><button class="btn-ghost btn-sm" type="button" id="stLogout">Sair da conta</button></div>
         </section>
-        <section class="set-sec" aria-labelledby="stPassT">
+        <section class="set-sec so-conta" aria-labelledby="stPassT">
           <h3 id="stPassT">Senha</h3>
           <div class="set-btns"><button class="btn-ghost btn-sm" type="button" id="stPass" aria-expanded="false" aria-controls="stPassForm">Trocar senha</button></div>
           <form class="set-pass" id="stPassForm" method="post" action="./" hidden>
@@ -488,7 +497,7 @@
             </div>
           </form>
         </section>
-        <section class="set-sec" aria-labelledby="st2faT">
+        <section class="set-sec so-conta" aria-labelledby="st2faT">
           <h3 id="st2faT">Login em duas etapas <span class="pill pill-sm ok" id="st2faOn" hidden>Ativado</span></h3>
           <p class="hint">Além da senha, o login pede um código de 6 dígitos de um app autenticador no seu celular (Google Authenticator, Microsoft Authenticator, 1Password…).</p>
           <div class="set-btns"><button class="btn-ghost btn-sm" type="button" id="st2fa" aria-expanded="false" aria-controls="st2faForm" disabled>Ativar</button></div>
@@ -515,7 +524,7 @@
           <p class="hint">Baixe uma planilha (CSV) com todos os seus cards, valores e grupos. Ela abre no Excel e no Google Planilhas. As fotos não entram.</p>
           <div class="set-btns"><button class="btn-ghost btn-sm" type="button" id="stExport">Baixar meus dados</button></div>
         </section>
-        <section class="set-sec" aria-labelledby="stDelT">
+        <section class="set-sec so-conta" aria-labelledby="stDelT">
           <h3 id="stDelT">Excluir conta</h3>
           <p class="hint">Apaga a sua conta e tudo o que há nela, para sempre.</p>
           <div class="set-btns"><button class="btn-danger btn-sm" type="button" id="stDelete" aria-expanded="false" aria-controls="stDelBox">Excluir minha conta</button></div>
@@ -668,6 +677,6 @@
 <!-- integrity: o navegador só roda o arquivo se ele for exatamente este (protege se o CDN for adulterado) -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
 <script src="config.js?v=27"></script>
-<script type="module" src="js/main.js?v=48"></script>
+<script type="module" src="js/main.js?v=49"></script>
 </body>
 </html>

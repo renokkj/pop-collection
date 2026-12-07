@@ -10,6 +10,7 @@ Testes com [Playwright](https://playwright.dev) dos fluxos principais, em quatro
 - sem internet: abrir com a última cópia e as fotos, não deixar gravar e apagar a cópia ao sair;
 - criar conta já com o @usuário e entrar pelo usuário (senha errada e usuário que não existe dão a mesma mensagem);
 - login em duas etapas ([`duas-etapas.spec.mjs`](duas-etapas.spec.mjs)): ativar em Configurações (código errado não ativa), entrar pelo e-mail ou @usuário com o código, a API recusar quem só tem a senha (também quando o 2FA foi ligado em outro aparelho), trocar a senha pedindo o código e desativar. Os testes fazem o papel do app autenticador ([`totp.mjs`](totp.mjs));
+- modo demonstração ([`demo.spec.mjs`](demo.spec.mjs)): pelo botão do login e pelo link `?demo`, registrar uma compra, Financeiro, Binder, Wishlist, pesquisa e seguir, sem nenhum pedido para a API ou para o Supabase, e nada fica salvo;
 - pesquisa com mais de 20 pessoas (botão "Ver mais") e perfil com mais de 120 cards, que chegam em partes.
 - acessibilidade com o [axe](https://github.com/dequelabs/axe-core-npm/tree/develop/packages/playwright) (regras WCAG 2.2 A e AA) nas telas principais e nas janelas: entrar, criar conta, criar perfil, Início, Compras (as três etapas), Grupos, Binder, detalhes do card, Wishlist, Financeiro, Colecionadores, Perfil, perfil de outra pessoa, Registrar compra, Adicionar ao Binder, Editar perfil, Configurações e Avisos ([`acessibilidade.spec.mjs`](acessibilidade.spec.mjs)). Se o axe achar algum problema, o teste falha e mostra a regra e os elementos.
 

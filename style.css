@@ -945,3 +945,10 @@ fieldset.gfees .fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .auth-login form > #aSubmit { order: 5; }
 .auth-login #aSubmit { align-self: center; width: min(100%, 320px); min-height: 56px; padding-block: 11px; margin-top: 8px; font-size: 1.02rem; }
 @media (min-width: 900px) { .auth-login { margin-top: clamp(120px, 14vw, 200px); } }
+
+/* ===================== Modo demonstração ===================== */
+.demo-in { display: grid; gap: 8px; justify-items: start; padding-top: 14px; border-top: 1px solid var(--line); }
+.demo-in p { margin: 0; color: var(--muted); font-size: 0.9rem; }
+.demo-bar { margin-bottom: 12px; }
+/* na demonstração, Configurações mostra só o que funciona sem conta */
+body.em-demo .so-conta { display: none; }

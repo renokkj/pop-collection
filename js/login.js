@@ -12,6 +12,7 @@ import { loadNotifs } from "./social.js";
 import { applyHash } from "./telas.js";
 import { render } from "./render.js";
 import { apagarCopias, lerCopia, semInternet } from "./offline.js";
+import { abrirDemo } from "./demo.js";
 
 // ---------- login / cadastro ----------
 let mode = "login";
@@ -182,9 +183,28 @@ $("mfaOut").addEventListener("click", () => logout());
 // a API recusou por falta do código (o 2FA foi ligado com esta sessão já aberta)
 window.addEventListener("pop:2fa-pendente", () => { if ($("mfaView").hidden) pedirCodigo("app"); });
 
+// ---------- modo demonstração ----------
+// O app com a coleção de exemplo da Luna, sem conta: tudo fica só nesta aba (js/demo.js).
+export async function entrarNaDemo() {
+  estado.demo = true;
+  document.body.classList.add("em-demo");
+  try { estado.user = await abrirDemo(); }
+  catch (e) {
+    estado.demo = false; document.body.classList.remove("em-demo");
+    show("authView"); authMsg("Não consegui abrir a demonstração agora. Confira a conexão e tente de novo.");
+    return;
+  }
+  $("demoBar").hidden = false;
+  enterApp();
+}
+$("aDemo").addEventListener("click", entrarNaDemo);
+$("demoOut").addEventListener("click", () => logout());
+
 // Sair: apaga a sessão deste aparelho. Se o Supabase não responder (rede, sessão travada),
 // limpa a sessão guardada no navegador e recarrega, para nunca ficar logada sem querer.
 export const logout = async () => {
+  // na demonstração não há conta: sair é só recarregar a página sem a coleção de exemplo
+  if (estado.demo) { location.replace(location.pathname); return; }
   await apagarCopias(); // a cópia guardada para usar sem internet sai junto
   const forceOut = () => {
     try { Object.keys(localStorage).filter((k) => k.startsWith("sb-")).forEach((k) => localStorage.removeItem(k)); } catch (e) {}
@@ -198,6 +218,7 @@ export const logout = async () => {
 $("psLogout").addEventListener("click", logout);
 
 sb.auth.onAuthStateChange((event, session) => {
+  if (estado.demo) return; // na demonstração, a conta de verdade (se houver) fica de lado
   // o código acabou de ser confirmado: quem pediu o código (tela do código ou Configurações) continua dali
   if (event === "MFA_CHALLENGE_VERIFIED") return;
   if (event === "PASSWORD_RECOVERY") {

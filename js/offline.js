@@ -12,7 +12,7 @@ export const semInternet = (err) => !navigator.onLine || err instanceof TypeErro
 
 // guarda a cópia depois de cada carregamento que deu certo
 export function guardarCopia(col) {
-  if (!estado.user) return;
+  if (!estado.user || estado.demo) return; // a demonstração não fica guardada
   const meu = estado.user.id + "/";
   // [caminho, link, quando o link vence]: ao abrir de novo, os links que ainda valem não são pedidos outra vez
   const fotos = [...estado.photoUrls].filter(([path, url]) => path.startsWith(meu) && /^https?:/.test(url))
@@ -24,6 +24,7 @@ export function guardarCopia(col) {
 }
 
 export function lerCopia(id) {
+  if (estado.demo) return null;
   try { return JSON.parse(localStorage.getItem(CHAVE + id) || "null"); } catch (e) { return null; }
 }
 

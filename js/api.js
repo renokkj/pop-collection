@@ -1,6 +1,7 @@
 // Conversa com a API Java (backend/). O Supabase fica só com o login e com o envio do arquivo das fotos.
 import { cfg } from "./base.js";
 import { estado } from "./estado.js";
+import { demoApi } from "./demo.js";
 
 export const sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
 
@@ -24,6 +25,8 @@ function semRede() {
   return err;
 }
 export async function api(path, { method = "GET", body, raw = false } = {}) {
+  // modo demonstração: a coleção de exemplo, só nesta aba (js/demo.js)
+  if (estado.demo) return demoApi(path, { method, body, raw });
   // sem internet, nada é gravado (para nada se perder no meio do caminho)
   if (method !== "GET" && (estado.offline || !navigator.onLine)) throw semRede();
   const { data } = await sb.auth.getSession();

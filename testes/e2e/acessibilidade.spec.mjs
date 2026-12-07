@@ -157,3 +157,13 @@ test("acessibilidade: login em duas etapas", async ({ page }) => {
   await expect(page.locator("#mfaView")).toBeVisible();
   await conferir(page, "Código de verificação");
 });
+
+test("acessibilidade: modo demonstração", async ({ page }) => {
+  await page.goto("/?demo");
+  await expect(page.locator("#demoBar")).toBeVisible();
+  await expect(page.locator("#sTotal")).not.toBeEmpty();
+  await conferir(page, "Demonstração: Início");
+  await irPara(page, "binder");
+  await expect(page.locator("#bFolders")).toContainText("aespa");
+  await conferir(page, "Demonstração: Binder");
+});
