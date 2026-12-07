@@ -2,6 +2,7 @@
 // Qualquer problema encontrado faz o teste falhar e aparece na mensagem: regra, o que é e quais elementos.
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, entrarComContaNova, irPara, novo, prepararPagina, FOTO } from "./ajuda.mjs";
+import { codigo } from "./totp.mjs";
 
 const REGRAS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22a", "wcag22aa"];
 
@@ -134,4 +135,25 @@ test("acessibilidade: criar perfil e perfil de outra pessoa", async ({ page, bro
   await conferir(page, "Perfil de outra pessoa");
   expect(errosJiwoo).toEqual([]);
   await ctx.close();
+});
+
+test("acessibilidade: login em duas etapas", async ({ page }) => {
+  const conta = await entrarComContaNova(page, "Luna");
+  await irPara(page, "perfil");
+  await page.locator("#prof").getByRole("button", { name: /configura/i }).click();
+  await expect(page.locator("#st2fa")).toBeEnabled();
+  await page.locator("#st2fa").click();
+  await expect(page.locator("#st2faKey")).not.toBeEmpty();
+  await conferir(page, "Configurações: ativar o login em duas etapas");
+  const chave = (await page.locator("#st2faKey").textContent()).trim();
+  await page.locator("#st2faCode").fill(codigo(chave));
+  await page.locator("#st2faGo").click();
+  await expect(page.locator("#st2faOn")).toBeVisible();
+  await conferir(page, "Configurações: login em duas etapas ativado");
+  await page.locator("#stLogout").click();
+  await page.locator("#aEmail").fill(conta.email);
+  await page.locator("#aPass").fill(conta.senha);
+  await page.locator("#aSubmit").click();
+  await expect(page.locator("#mfaView")).toBeVisible();
+  await conferir(page, "Código de verificação");
 });

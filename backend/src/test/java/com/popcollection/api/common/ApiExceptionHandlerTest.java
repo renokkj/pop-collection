@@ -16,7 +16,9 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
+import com.popcollection.api.auth.LoginEmDuasEtapas;
 import com.popcollection.api.config.SecurityConfig;
 import com.popcollection.api.config.TamanhoMaximo;
 
@@ -44,6 +46,10 @@ class ApiExceptionHandlerTest {
 
     @Autowired
     MockMvc mvc;
+
+    /** sem 2FA ligado (o mock responde "não"), como a maioria das contas */
+    @MockitoBean
+    LoginEmDuasEtapas duasEtapas;
 
     @Test
     void dadosInvalidosViramErro400ComOsCampos() throws Exception {

@@ -9,6 +9,7 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
+import { confere, novaChave } from "./totp.mjs";
 
 const RAIZ = fileURLToPath(new URL("../..", import.meta.url));
 const SITE_PORTA = 5500, SUPABASE_PORTA = 54321;
@@ -44,18 +45,22 @@ createServer(async (req, res) => {
 }).listen(SITE_PORTA, "127.0.0.1");
 
 // ---------- Supabase de mentira ----------
-const contas = new Map(); // e-mail -> { id, email, senha }
+const contas = new Map(); // e-mail -> { id, email, senha, fatores: [{ id, chave, status }] }
 const fotos = new Map(); // caminho -> { corpo, tipo }
 
 const b64 = (x) => Buffer.from(x).toString("base64url");
-function token(conta) {
+// aal: "aal1" só com a senha, "aal2" depois do código do app autenticador (login em duas etapas)
+function token(conta, aal) {
   const agora = Math.floor(Date.now() / 1000);
-  const corpo = { iss: `${SUPABASE_URL}/auth/v1`, aud: "authenticated", role: "authenticated", sub: conta.id, email: conta.email, iat: agora, exp: agora + 3600 };
+  const corpo = { iss: `${SUPABASE_URL}/auth/v1`, aud: "authenticated", role: "authenticated", sub: conta.id, email: conta.email, aal, iat: agora, exp: agora + 3600 };
   const base = b64(JSON.stringify({ alg: "HS256", typ: "JWT" })) + "." + b64(JSON.stringify(corpo));
   return base + "." + createHmac("sha256", SEGREDO).update(base).digest("base64url");
 }
-const usuario = (c) => ({ id: c.id, aud: "authenticated", role: "authenticated", email: c.email, email_confirmed_at: new Date().toISOString(), app_metadata: { provider: "email" }, user_metadata: c.meta || {}, created_at: new Date().toISOString() });
-const sessao = (c) => ({ access_token: token(c), token_type: "bearer", expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, refresh_token: "atualizar-" + c.email, user: usuario(c) });
+const fatorPublico = (f) => ({ id: f.id, friendly_name: f.nome, factor_type: "totp", status: f.status, created_at: f.criado, updated_at: f.criado });
+const usuario = (c) => ({ id: c.id, aud: "authenticated", role: "authenticated", email: c.email, email_confirmed_at: new Date().toISOString(), app_metadata: { provider: "email" }, user_metadata: c.meta || {}, factors: (c.fatores || []).map(fatorPublico), created_at: new Date().toISOString() });
+// o refresh_token guarda o aal, como o Supabase (a sessão continua aal2 depois de renovada)
+const sessao = (c, aal = "aal1") => ({ access_token: token(c, aal), token_type: "bearer", expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, refresh_token: `atualizar-${aal}-${c.email}`, user: usuario(c) });
+const psql = (comando) => execFileSync("psql", ["-v", "ON_ERROR_STOP=1", "-q", "-c", comando], { env: PG });
 const assinatura = (caminho) => createHmac("sha256", SEGREDO).update(caminho).digest("hex").slice(0, 24);
 
 /** Cria a conta (e a linha em auth.users, como o Supabase faz). Usado pelo cadastro e pelos testes. */
@@ -107,10 +112,54 @@ async function supabase(req, res) {
   if (req.method === "POST" && p === "/auth/v1/token") {
     const tipo = url.searchParams.get("grant_type");
     const dados = json();
+    const renovar = String(dados.refresh_token || "").match(/^atualizar-(aal[12])-(.+)$/);
     const conta = tipo === "password" ? contas.get(dados.email)
-      : tipo === "refresh_token" ? contas.get(String(dados.refresh_token || "").replace(/^atualizar-/, "")) : null;
+      : tipo === "refresh_token" && renovar ? contas.get(renovar[2]) : null;
     if (!conta || (tipo === "password" && conta.senha !== dados.password)) return erroAuth(res, 400, "Invalid login credentials", "invalid_credentials");
-    return enviar(res, 200, sessao(conta));
+    return enviar(res, 200, sessao(conta, renovar ? renovar[1] : "aal1"));
+  }
+  // ---- login em duas etapas (MFA TOTP) ----
+  if (p.startsWith("/auth/v1/factors")) {
+    const quem = doToken(req);
+    const conta = quem && contas.get(quem.email);
+    if (!conta) return erroAuth(res, 401, "invalid JWT", "bad_jwt");
+    conta.fatores ||= [];
+    if (req.method === "POST" && p === "/auth/v1/factors") {
+      const { friendly_name } = json();
+      const fator = { id: randomUUID(), nome: friendly_name, chave: novaChave(), status: "unverified", criado: new Date().toISOString() };
+      conta.fatores.push(fator);
+      psql(`insert into auth.mfa_factors (id, user_id, status) values ('${fator.id}', '${conta.id}', 'unverified')`);
+      const uri = `otpauth://totp/Pop%20Collection:${encodeURIComponent(conta.email)}?secret=${fator.chave}&issuer=Pop%20Collection`;
+      // um "QR code" de mentira (o de verdade o Supabase desenha); o teste usa a chave em texto
+      const qr = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><rect width="8" height="8" fill="#fff"/><path d="M0 0h3v3H0zM5 0h3v3H5zM0 5h3v3H0zM4 4h1v1H4zM6 5h2v1H6zM5 7h1v1H5z"/></svg>`;
+      return enviar(res, 200, { id: fator.id, type: "totp", friendly_name, totp: { qr_code: qr, secret: fator.chave, uri } });
+    }
+    const m2 = p.match(/^\/auth\/v1\/factors\/([0-9a-f-]{36})(\/challenge|\/verify)?$/);
+    const fator = m2 && conta.fatores.find((f) => f.id === m2[1]);
+    if (!fator) return erroAuth(res, 404, "Factor not found", "mfa_factor_not_found");
+    if (req.method === "POST" && m2[2] === "/challenge") {
+      const desafio = randomUUID();
+      fator.desafio = desafio;
+      return enviar(res, 200, { id: desafio, type: "totp", expires_at: Math.floor(Date.now() / 1000) + 300 });
+    }
+    if (req.method === "POST" && m2[2] === "/verify") {
+      const { challenge_id, code } = json();
+      if (!challenge_id || challenge_id !== fator.desafio) return erroAuth(res, 422, "Challenge not found", "mfa_challenge_expired");
+      fator.desafio = null;
+      if (!confere(fator.chave, String(code))) return erroAuth(res, 422, "Invalid TOTP code entered", "mfa_verification_failed");
+      if (fator.status !== "verified") {
+        fator.status = "verified";
+        psql(`update auth.mfa_factors set status = 'verified' where id = '${fator.id}'`);
+      }
+      return enviar(res, 200, sessao(conta, "aal2"));
+    }
+    if (req.method === "DELETE" && !m2[2]) {
+      // como o Supabase: tirar um app já confirmado só com uma sessão que já passou pelo código
+      if (fator.status === "verified" && quem.aal !== "aal2") return erroAuth(res, 403, "AAL2 required", "insufficient_aal");
+      conta.fatores = conta.fatores.filter((f) => f !== fator);
+      psql(`delete from auth.mfa_factors where id = '${fator.id}'`);
+      return enviar(res, 200, { id: fator.id });
+    }
   }
   if (p === "/auth/v1/user") {
     const email = emailDoToken(req);
@@ -221,11 +270,14 @@ function arquivoEnviado(tipo, corpo) {
   }
   return { corpo, tipo: "application/octet-stream" };
 }
-function emailDoToken(req) {
+function doToken(req) {
   try {
     const t = String(req.headers.authorization || "").replace(/^Bearer /, "");
-    return JSON.parse(Buffer.from(t.split(".")[1], "base64url")).email;
+    return JSON.parse(Buffer.from(t.split(".")[1], "base64url"));
   } catch {
     return null;
   }
+}
+function emailDoToken(req) {
+  return doToken(req)?.email || null;
 }

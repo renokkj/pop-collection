@@ -14,6 +14,7 @@ import org.springframework.security.oauth2.server.resource.web.authentication.Be
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.filter.CorsFilter;
 
+import com.popcollection.api.auth.LoginEmDuasEtapas;
 import com.popcollection.api.auth.SupabaseJwt;
 import com.popcollection.api.auth.SupabaseProperties;
 
@@ -21,7 +22,8 @@ import com.popcollection.api.auth.SupabaseProperties;
  * Quem pode chamar o quê: status, saúde, Swagger e /api/publico/** (entrar pelo @username e conferir
  * se um @username está livre no cadastro) são públicos; todo o resto exige o token de login do Supabase.
  * Antes de tudo (depois do CORS), o {@link TamanhoMaximo} recusa pedidos acima de 1 MB.
- * Depois de ler o token, o {@link LimiteDeChamadas} confere se a conta (ou o IP, sem login) não passou do limite.
+ * Depois de ler o token, o {@link LimiteDeChamadas} confere se a conta (ou o IP, sem login) não passou do limite,
+ * e o {@link CodigoPendente} barra quem ligou o login em duas etapas e ainda não digitou o código.
  */
 @Configuration
 @EnableConfigurationProperties({SupabaseProperties.class, LimiteProperties.class})
@@ -29,7 +31,7 @@ public class SecurityConfig {
 
     @Bean
     SecurityFilterChain api(HttpSecurity http, ObjectProvider<LimiteProperties> limite,
-            ObjectProvider<Clock> relogio) throws Exception {
+            ObjectProvider<Clock> relogio, LoginEmDuasEtapas duasEtapas) throws Exception {
         http
                 .cors(Customizer.withDefaults())
                 // sem cookies nem sessão: cada chamada traz o próprio token, então CSRF não se aplica
@@ -45,7 +47,8 @@ public class SecurityConfig {
                         .authenticationEntryPoint(new TokenRecusado()))
                 .addFilterAfter(new TamanhoMaximo(), CorsFilter.class)
                 .addFilterAfter(new LimiteDeChamadas(limite.getIfAvailable(LimiteProperties::padrao),
-                        relogio.getIfAvailable(Clock::systemUTC)), BearerTokenAuthenticationFilter.class);
+                        relogio.getIfAvailable(Clock::systemUTC)), BearerTokenAuthenticationFilter.class)
+                .addFilterAfter(new CodigoPendente(duasEtapas), LimiteDeChamadas.class);
         return http.build();
     }
 

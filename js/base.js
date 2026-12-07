@@ -2,7 +2,7 @@
 export const $ = (id) => document.getElementById(id);
 export const cfg = window.PHOTOCARDS_CONFIG || {};
 
-const views = ["authView", "resetView", "appView", "setupView", "profileSetupView"];
+const views = ["authView", "resetView", "appView", "setupView", "profileSetupView", "mfaView"];
 export const show = (id) => views.forEach((v) => ($(v).hidden = v !== id));
 
 export function toast(msg) {

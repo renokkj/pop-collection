@@ -6,6 +6,10 @@ create role service_role nologin;
 
 create schema auth;
 create table auth.users (id uuid primary key, email text);
+-- apps autenticadores do login em duas etapas (só as colunas que o app usa)
+create table auth.mfa_factors (
+  id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users (id) on delete cascade,
+  factor_type text not null default 'totp', status text not null default 'unverified');
 create function auth.uid() returns uuid language sql stable
   as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
 

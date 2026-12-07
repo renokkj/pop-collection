@@ -903,6 +903,14 @@ fieldset.gfees .fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .set-pass { display: grid; gap: 10px; margin-top: 4px; }
 .set-pass input[type=password] { font: inherit; font-size: 0.95rem; padding: 8px 12px; width: 100%; min-width: 0; }
 .set-pass .form-btns { justify-content: flex-end; }
+/* login em duas etapas: o código de 6 dígitos e o QR code (sempre em fundo branco, para a câmera ler) */
+.code-in { font-family: var(--f-num); font-size: 1.35rem !important; letter-spacing: 0.3em; text-align: center; }
+.set-pass input.code-in { padding: 8px 12px; width: 100%; min-width: 0; }
+.set-2fa { display: grid; gap: 8px; }
+.set-2fa p { margin: 0; font-size: 0.9rem; }
+.qr { display: block; width: 176px; height: 176px; padding: 10px; border-radius: 14px; background: #fff; }
+.key { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; letter-spacing: 0.06em; overflow-wrap: anywhere; }
+#st2faT { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
 /* ===================== entrar, criar conta e criar perfil ===================== */
 .auth { max-width: 420px; width: 100%; margin: 6vh auto 0; padding: 28px; display: flex; flex-direction: column; gap: 16px; }

@@ -26,7 +26,7 @@
 <meta name="apple-mobile-web-app-title" content="Pop Collection">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800;900&display=swap">
-<link rel="stylesheet" href="style.css?v=41">
+<link rel="stylesheet" href="style.css?v=42">
 <style>html,body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
 </head>
 <body>
@@ -60,6 +60,25 @@
       <button class="linkbtn" type="button" id="aResend" hidden>Reenviar o e-mail de confirmação</button>
       <button class="btn-primary" type="submit" id="aSubmit">Entrar</button>
       <button class="linkbtn" type="button" id="aForgot">Esqueci minha senha</button>
+    </form>
+  </div>
+</main>
+
+<!-- Login em duas etapas: o código do app autenticador, depois da senha -->
+<main class="wrap" id="mfaView" hidden>
+  <div class="auth">
+    <img class="auth-logo" src="icons/logo.svg" alt="" width="56" height="56">
+    <div>
+      <h1>Código de verificação</h1>
+      <p>Abra o app autenticador do seu celular e digite o código de 6 dígitos do Pop Collection.</p>
+    </div>
+    <form id="mfaForm" method="post" action="./" autocomplete="off">
+      <label class="f">Código
+        <input type="text" id="mfaCode" class="code-in" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="000000" required>
+      </label>
+      <div class="msg" id="mfaMsg" hidden></div>
+      <button class="btn-primary" type="submit" id="mfaGo">Confirmar</button>
+      <button class="linkbtn" type="button" id="mfaOut">Entrar com outra conta</button>
     </form>
   </div>
 </main>
@@ -459,10 +478,35 @@
               <input type="password" id="stPassNew" autocomplete="new-password" minlength="8" aria-describedby="stPassHint" required>
               <small class="pass-hint" id="stPassHint">Pelo menos 8 caracteres, com letras e números.</small>
             </label>
+            <label class="f" id="stPassCodeWrap" hidden>Código do app autenticador
+              <input type="text" id="stPassCode" class="code-in" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="000000">
+            </label>
             <div class="msg" id="stPassMsg" hidden></div>
             <div class="form-btns">
               <button class="btn-ghost btn-sm" type="button" id="stPassCancel">Cancelar</button>
               <button class="btn-primary btn-sm" type="submit" id="stPassGo">Salvar nova senha</button>
+            </div>
+          </form>
+        </section>
+        <section class="set-sec" aria-labelledby="st2faT">
+          <h3 id="st2faT">Login em duas etapas <span class="pill pill-sm ok" id="st2faOn" hidden>Ativado</span></h3>
+          <p class="hint">Além da senha, o login pede um código de 6 dígitos de um app autenticador no seu celular (Google Authenticator, Microsoft Authenticator, 1Password…).</p>
+          <div class="set-btns"><button class="btn-ghost btn-sm" type="button" id="st2fa" aria-expanded="false" aria-controls="st2faForm" disabled>Ativar</button></div>
+          <form class="set-pass" id="st2faForm" method="post" action="./" autocomplete="off" hidden>
+            <div class="set-2fa" id="st2faNovo" hidden>
+              <p>1. No app autenticador, escaneie o QR code (ou digite a chave).</p>
+              <img class="qr" id="st2faQr" alt="QR code para o app autenticador" width="176" height="176">
+              <p class="set-line"><span class="muted">Chave</span> <code class="key" id="st2faKey"></code> <button class="linkbtn" type="button" id="st2faCopy">Copiar</button></p>
+              <p class="hint">Guarde essa chave num lugar seguro, como o seu gerenciador de senhas. Com ela, dá para configurar o app de novo se você trocar de celular.</p>
+              <p>2. Digite o código de 6 dígitos que apareceu no app.</p>
+            </div>
+            <label class="f">Código do app autenticador
+              <input type="text" id="st2faCode" class="code-in" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="000000" required>
+            </label>
+            <div class="msg" id="st2faMsg" hidden></div>
+            <div class="form-btns">
+              <button class="btn-ghost btn-sm" type="button" id="st2faCancel">Cancelar</button>
+              <button class="btn-primary btn-sm" type="submit" id="st2faGo">Ativar</button>
             </div>
           </form>
         </section>
@@ -624,6 +668,6 @@
 <!-- integrity: o navegador só roda o arquivo se ele for exatamente este (protege se o CDN for adulterado) -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
 <script src="config.js?v=27"></script>
-<script type="module" src="js/main.js?v=47"></script>
+<script type="module" src="js/main.js?v=48"></script>
 </body>
 </html>

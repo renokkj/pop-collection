@@ -232,3 +232,21 @@ revoke all on table public.cards, public.card_groups, public.folders, public.sta
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('photocards', 'photocards', false, 2097152, array['image/jpeg','image/png','image/webp'])
 on conflict (id) do nothing;
+
+-- 5) Login em duas etapas (2FA, 2026-12): o Supabase guarda os apps autenticadores de cada conta em
+--    auth.mfa_factors. A API não lê nada de auth; ela só pergunta "esta conta ligou o 2FA?" por esta
+--    função, para recusar quem entrou com a senha e ainda não digitou o código.
+create or replace function public.conta_com_2fa(conta uuid)
+returns boolean
+language sql stable security definer set search_path = ''
+as $$
+  select exists (select 1 from auth.mfa_factors f where f.user_id = conta and f.status = 'verified');
+$$;
+revoke all on function public.conta_com_2fa(uuid) from public, anon, authenticated, service_role;
+do $$
+begin
+  if exists (select 1 from pg_roles where rolname = 'pop_api') then
+    grant execute on function public.conta_com_2fa(uuid) to pop_api;
+  end if;
+end;
+$$;

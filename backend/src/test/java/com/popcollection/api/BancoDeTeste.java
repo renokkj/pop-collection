@@ -32,6 +32,10 @@ public abstract class BancoDeTeste {
                 execute format('alter table public.%I owner to dono_supabase', t.tablename);
               end loop;
             end $$;
+            -- a função do 2FA também é do "postgres" no Supabase, que lê as tabelas de auth
+            alter function public.conta_com_2fa(uuid) owner to dono_supabase;
+            grant usage on schema auth to dono_supabase;
+            grant select on auth.mfa_factors to dono_supabase;
             """;
 
     protected static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine")

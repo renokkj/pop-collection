@@ -54,7 +54,12 @@ const SENHA_MINIMA = 8;
 export const SENHA_FRACA = "A senha precisa ter pelo menos 8 caracteres, com letras e números.";
 export const senhaForte = (s) => s.length >= SENHA_MINIMA && /\p{L}/u.test(s) && /\d/.test(s);
 // erros da API (login pelo @usuário) já chegam em português
-export const ptError = (e) => e?.problem?.detail || PT_ERR[e?.message] || (e?.code === "weak_password" ? SENHA_FRACA : null) || (e?.status === 429 ? "Muitas tentativas. Espere um pouco e tente de novo." : "Não deu certo: " + (e?.message || "erro desconhecido"));
+const PT_CODIGO = {
+  mfa_verification_failed: "Código incorreto. Confira o app autenticador e tente de novo.",
+  mfa_challenge_expired: "O código venceu. Digite o código novo que aparece no app.",
+  weak_password: SENHA_FRACA,
+};
+export const ptError = (e) => e?.problem?.detail || PT_ERR[e?.message] || PT_CODIGO[e?.code] || (e?.status === 429 ? "Muitas tentativas. Espere um pouco e tente de novo." : "Não deu certo: " + (e?.message || "erro desconhecido"));
 
 document.querySelectorAll("#authView .tabs button").forEach((b) => b.addEventListener("click", () => setMode(b.dataset.mode)));
 $("aForgot").addEventListener("click", () => setMode(mode === "forgot" ? "login" : "forgot"));
@@ -130,6 +135,53 @@ $("resetForm").addEventListener("submit", async (e) => {
   enterApp();
 });
 
+// ---------- login em duas etapas (2FA) ----------
+// O Supabase marca no token quanto a pessoa já provou: "aal1" (só a senha) ou "aal2" (senha + código).
+const aalDoToken = (t) => {
+  try { return JSON.parse(atob(String(t).split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).aal || null; } catch (e) { return null; }
+};
+/** O app autenticador já confirmado da conta (ou null, sem 2FA). */
+export const fatorAtivo = (user) => ((user && user.factors) || []).find((f) => f.factor_type === "totp" && f.status === "verified") || null;
+const precisaDoCodigo = (s) => !!(s && fatorAtivo(s.user) && aalDoToken(s.access_token) !== "aal2");
+/** Só os 6 números (o app às vezes mostra "123 456"). */
+export const soDigitos = (v) => String(v || "").replace(/\D/g, "");
+
+let depoisDoCodigo = "app";
+// destino: "app" (abre o app) ou "reset" (link de nova senha: depois do código, a tela de nova senha)
+function pedirCodigo(destino) {
+  depoisDoCodigo = destino;
+  document.querySelectorAll("dialog[open]").forEach((d) => d.close());
+  $("mfaForm").reset(); authMsg("", "err", "mfaMsg");
+  show("mfaView");
+  $("mfaCode").focus();
+}
+$("mfaForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const code = soDigitos($("mfaCode").value);
+  if (code.length !== 6) { authMsg("Digite os 6 números que aparecem no app.", "err", "mfaMsg"); return $("mfaCode").focus(); }
+  const btn = $("mfaGo"); btn.disabled = true; authMsg("", "err", "mfaMsg");
+  try {
+    // a lista vem do Supabase (e não da sessão guardada), para valer também quando o 2FA foi ligado em outro aparelho
+    const { data, error: erroLista } = await sb.auth.mfa.listFactors();
+    if (erroLista) throw erroLista;
+    const fator = data.totp[0];
+    if (fator) {
+      const { error } = await sb.auth.mfa.challengeAndVerify({ factorId: fator.id, code });
+      if (error) throw error;
+    }
+    const { data: atual } = await sb.auth.getSession();
+    estado.user = atual.session ? atual.session.user : estado.user;
+    notice("");
+    if (depoisDoCodigo === "reset") show("resetView"); else enterApp();
+  } catch (err) {
+    authMsg(ptError(err), "err", "mfaMsg");
+    $("mfaCode").select();
+  } finally { btn.disabled = false; }
+});
+$("mfaOut").addEventListener("click", () => logout());
+// a API recusou por falta do código (o 2FA foi ligado com esta sessão já aberta)
+window.addEventListener("pop:2fa-pendente", () => { if ($("mfaView").hidden) pedirCodigo("app"); });
+
 // Sair: apaga a sessão deste aparelho. Se o Supabase não responder (rede, sessão travada),
 // limpa a sessão guardada no navegador e recarrega, para nunca ficar logada sem querer.
 export const logout = async () => {
@@ -146,8 +198,16 @@ export const logout = async () => {
 $("psLogout").addEventListener("click", logout);
 
 sb.auth.onAuthStateChange((event, session) => {
-  if (event === "PASSWORD_RECOVERY") { estado.user = session?.user || null; show("resetView"); return; }
+  // o código acabou de ser confirmado: quem pediu o código (tela do código ou Configurações) continua dali
+  if (event === "MFA_CHALLENGE_VERIFIED") return;
+  if (event === "PASSWORD_RECOVERY") {
+    estado.user = session?.user || null;
+    if (precisaDoCodigo(session)) pedirCodigo("reset"); else show("resetView");
+    return;
+  }
   const next = session?.user || null;
+  // entrou só com a senha (ou o link) e tem o login em duas etapas: falta o código
+  if (next && precisaDoCodigo(session)) { if ($("mfaView").hidden) pedirCodigo("app"); return; }
   if (next && (!estado.user || estado.user.id !== next.id)) { estado.user = next; enterApp(); }
   else if (!next) { estado.user = null; estado.profile = null; estado.visit = null; estado.myFollowing = null; estado.notifRows = []; estado.unreadN = 0; estado.cards = []; setGroups([]); estado.photoUrls = new Map(); photoExp.clear(); estado.saving = false; closeForm(); resetForm(); closeGroups(); setMode("login"); show("authView"); }
 });

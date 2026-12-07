@@ -20,6 +20,10 @@ begin
     execute format('alter table public.%I owner to dono_supabase', t.tablename);
   end loop;
 end \$\$;
+-- a função do 2FA também é do "postgres" no Supabase, que lê as tabelas de auth
+alter function public.conta_com_2fa(uuid) owner to dono_supabase;
+grant usage on schema auth to dono_supabase;
+grant select on auth.mfa_factors to dono_supabase;
 SQL
 { echo "set role dono_supabase;"; sed "s/'TROQUE-ESTA-SENHA';/'$SENHA_POP_API';/" "$raiz/supabase/api-usuario-pop_api.sql"; } | psql_
 echo "Banco pronto."

@@ -28,6 +28,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import com.popcollection.api.auth.AuthAdminClient;
 import com.popcollection.api.auth.AuthAdminClient.Sessao;
 import com.popcollection.api.auth.FalhaAoEntrar;
+import com.popcollection.api.auth.LoginEmDuasEtapas;
 import com.popcollection.api.config.SecurityConfig;
 import com.popcollection.api.profile.ProfileRepository;
 
@@ -41,6 +42,10 @@ class EntradaControllerTest {
 
     @Autowired
     MockMvc mvc;
+
+    /** sem 2FA ligado (o mock responde "não"), como a maioria das contas */
+    @MockitoBean
+    LoginEmDuasEtapas duasEtapas;
 
     @MockitoBean
     ProfileRepository perfis;

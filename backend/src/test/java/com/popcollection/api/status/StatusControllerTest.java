@@ -14,7 +14,9 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
+import com.popcollection.api.auth.LoginEmDuasEtapas;
 import com.popcollection.api.config.ClockConfig;
 import com.popcollection.api.config.SecurityConfig;
 
@@ -24,6 +26,10 @@ class StatusControllerTest {
 
     @Autowired
     MockMvc mvc;
+
+    /** sem 2FA ligado (o mock responde "não"), como a maioria das contas */
+    @MockitoBean
+    LoginEmDuasEtapas duasEtapas;
 
     @Test
     void publicoSemLoginComHorarioDeBrasilia() throws Exception {

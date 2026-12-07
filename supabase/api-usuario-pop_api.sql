@@ -47,5 +47,8 @@ create policy "api: acesso pela API" on public.follows for all to pop_api using 
 drop policy if exists "api: acesso pela API" on public.notifications;
 create policy "api: acesso pela API" on public.notifications for all to pop_api using (true) with check (true);
 
--- 3) Limite de conexões, para caber no plano gratuito do Supabase
+-- 3) Login em duas etapas: a API só pergunta "esta conta ligou o 2FA?" (função do schema.sql)
+grant execute on function public.conta_com_2fa(uuid) to pop_api;
+
+-- 4) Limite de conexões, para caber no plano gratuito do Supabase
 alter role pop_api connection limit 5;

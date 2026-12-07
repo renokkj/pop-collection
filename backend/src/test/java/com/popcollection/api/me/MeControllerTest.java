@@ -16,6 +16,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.popcollection.api.auth.LoginEmDuasEtapas;
 import com.popcollection.api.auth.UsuarioLogado;
 import com.popcollection.api.config.SecurityConfig;
 
@@ -27,6 +28,10 @@ class MeControllerTest {
 
     @Autowired
     MockMvc mvc;
+
+    /** sem 2FA ligado (o mock responde "não"), como a maioria das contas */
+    @MockitoBean
+    LoginEmDuasEtapas duasEtapas;
 
     @MockitoBean
     MeService service;
