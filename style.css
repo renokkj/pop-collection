@@ -947,8 +947,19 @@ fieldset.gfees .fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (min-width: 900px) { .auth-login { margin-top: clamp(120px, 14vw, 200px); } }
 
 /* ===================== Modo demonstração ===================== */
-.demo-in { display: grid; gap: 8px; justify-items: start; padding-top: 14px; border-top: 1px solid var(--line); }
-.demo-in p { margin: 0; color: var(--muted); font-size: 0.9rem; }
+/* botão "Demo": quadrado no canto inferior esquerdo da tela de login */
+.demo-in {
+  position: fixed; left: 16px; bottom: 16px; z-index: 5;
+  width: 64px; height: 64px; padding: 0;
+  display: grid; place-items: center;
+  border: 1px solid var(--line); border-radius: 12px;
+  background: var(--surface); color: var(--muted);
+  font: inherit; font-size: 0.85rem; font-weight: 600; letter-spacing: 0.02em;
+  cursor: pointer;
+}
+.demo-in:hover { color: var(--fg); border-color: currentColor; }
+.demo-in:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+@media (max-width: 600px) { #authView { padding-bottom: 96px; } }
 .demo-bar { margin-bottom: 12px; }
 /* na demonstração, Configurações mostra só o que funciona sem conta */
 body.em-demo .so-conta { display: none; }
