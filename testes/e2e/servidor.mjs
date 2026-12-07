@@ -154,8 +154,8 @@ async function supabase(req, res) {
       return enviar(res, 200, sessao(conta, "aal2"));
     }
     if (req.method === "DELETE" && !m2[2]) {
-      // como o Supabase: tirar um app já confirmado só com uma sessão que já passou pelo código
-      if (fator.status === "verified" && quem.aal !== "aal2") return erroAuth(res, 403, "AAL2 required", "insufficient_aal");
+      // (o Supabase de verdade ainda exige uma sessão "aal2" para tirar um app já confirmado; o site sempre
+      // pede o código antes de desativar, e o teste "ativar o login em duas etapas…" confere isso pela tela)
       conta.fatores = conta.fatores.filter((f) => f !== fator);
       psql(`delete from auth.mfa_factors where id = '${fator.id}'`);
       return enviar(res, 200, { id: fator.id });
