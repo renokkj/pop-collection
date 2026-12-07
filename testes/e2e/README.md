@@ -1,6 +1,6 @@
 # Testes do site no navegador
 
-Testes com [Playwright](https://playwright.dev) dos fluxos principais, no computador e no celular:
+Testes com [Playwright](https://playwright.dev) dos fluxos principais, em quatro aparelhos: Chrome no computador e no Android, e o motor do Safari (WebKit) no Mac e no iPhone:
 
 - registrar uma compra e ver os totais no Início e no Financeiro;
 - registrar dois cards num grupo novo, com o frete dividido;
@@ -35,6 +35,6 @@ SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_JWT_SECRET=segredo-dos-testes-do-si
 SUPABASE_SECRET_KEY=chave-secreta-dos-testes java -jar target/pop-collection-api.jar
 
 # 3) testes
-cd testes/e2e && npm install && npx playwright install chromium
+cd testes/e2e && npm install && npx playwright install chromium webkit
 npx playwright test            # ou: npx playwright test --ui
 ```

@@ -19,9 +19,12 @@ export default defineConfig({
     // o service worker (sw.js) só liga no teste "sem internet", para os outros verem a rede de verdade
     serviceWorkers: "block",
   },
+  // Chrome (computador e Android) e o motor do Safari, o WebKit (Mac e iPhone)
   projects: [
     { name: "computador", use: { ...devices["Desktop Chrome"] } },
     { name: "celular", use: { ...devices["Pixel 7"] } },
+    { name: "safari", use: { ...devices["Desktop Safari"] } },
+    { name: "iphone", use: { ...devices["iPhone 15"] } },
   ],
   // o site e o Supabase de mentira (a API e o banco sobem antes, à parte)
   webServer: {
