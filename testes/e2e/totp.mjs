@@ -1,6 +1,6 @@
 // Código de 6 dígitos de um app autenticador (TOTP, RFC 6238: HMAC-SHA1, 30 segundos), a partir da chave em base32.
 // O Supabase de mentira confere com ele, e os testes fazem o papel do app no celular.
-import { createHmac } from "node:crypto";
+import { createHmac, randomInt } from "node:crypto";
 
 const BASE32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 
@@ -14,7 +14,7 @@ function deBase32(texto) {
 
 export function novaChave() {
   let chave = "";
-  for (let i = 0; i < 32; i++) chave += BASE32[Math.floor(Math.random() * 32)];
+  for (let i = 0; i < 32; i++) chave += BASE32[randomInt(32)];
   return chave;
 }
 

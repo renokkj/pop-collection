@@ -3,7 +3,7 @@
 //  - um Supabase de mentira em http://127.0.0.1:54321, só com o que o site e a API usam:
 //    login e cadastro (tokens assinados com o mesmo segredo que a API confere) e o Storage das fotos (em memória).
 // A API Java e o PostgreSQL são os de verdade. Cada conta nova entra em auth.users pelo psql (variáveis PG*).
-import { createHmac, randomUUID } from "node:crypto";
+import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
@@ -270,10 +270,14 @@ function arquivoEnviado(tipo, corpo) {
   }
   return { corpo, tipo: "application/octet-stream" };
 }
+// o conteúdo do token, só se a assinatura conferir (como o Supabase de verdade)
 function doToken(req) {
   try {
-    const t = String(req.headers.authorization || "").replace(/^Bearer /, "");
-    return JSON.parse(Buffer.from(t.split(".")[1], "base64url"));
+    const [cabecalho, corpo, assinado] = String(req.headers.authorization || "").replace(/^Bearer /, "").split(".");
+    const esperado = createHmac("sha256", SEGREDO).update(cabecalho + "." + corpo).digest();
+    const recebido = Buffer.from(assinado || "", "base64url");
+    if (recebido.length !== esperado.length || !timingSafeEqual(recebido, esperado)) return null;
+    return JSON.parse(Buffer.from(corpo, "base64url"));
   } catch {
     return null;
   }
