@@ -6,6 +6,8 @@
 
 Controle as compras, os pagamentos e a chegada dos seus photocards, monte o Binder e a Wishlist e siga outros colecionadores.
 
+[English](README.en.md) · **Português**
+
 [![Abrir o app](https://img.shields.io/badge/abrir_o_app-8a5cff?style=for-the-badge)](https://renokkj.github.io/pop-collection/)
 
 [![Testes da API](https://github.com/renokkj/pop-collection/actions/workflows/backend.yml/badge.svg?branch=main)](https://github.com/renokkj/pop-collection/actions/workflows/backend.yml)
